@@ -92,10 +92,10 @@ const bgDay = gradientBg('#d9d2cc', '#857c78');
 const bgNight = gradientBg('#2f3442', '#0f1118');
 scene.background = bgDay;
 
-const FR = 64;
+const FR = 72;
 const DIR = new THREE.Vector3(1, 0.86, 1).normalize();
 const DIST = 140;
-const HOME_T = new THREE.Vector3(0, 0, -2);
+const HOME_T = new THREE.Vector3(0, 0, -1);
 const camera = new THREE.OrthographicCamera(-1,1,1,-1, 1, 400);
 camera.position.copy(HOME_T).addScaledVector(DIR, DIST);
 const controls = new OrbitControls(camera, canvas);
@@ -111,7 +111,7 @@ const sun = new THREE.DirectionalLight(0xffdcb5, 2.2);
 sun.position.set(30, 55, 22);
 sun.castShadow = true;
 sun.shadow.mapSize.set(4096,4096);
-Object.assign(sun.shadow.camera, {left:-52,right:52,top:52,bottom:-52,near:1,far:180});
+Object.assign(sun.shadow.camera, {left:-58,right:58,top:58,bottom:-58,near:1,far:180});
 sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.05;
 scene.add(sun);
 
@@ -202,20 +202,39 @@ function solarArray(parent,x0,x1,z0,z1,y,{tilt=0.22,rowD=1.7,gap=0.45}={}){
 // Base y suelo: cada superficie a su altura, sin planos superpuestos
 //   hormigón 0 · carretera 0.03 · asfalto 0.04 · placa cargadores 0.06 · placas lavado 0.07 · césped 0.12
 // =====================================================================
-const SX = 37.8, SZ = 25.8;
-box(SX*2+2.4, 1.4, SZ*2+2.4, mat.edge, 0,-1.5,0, scene, 0.4);
-sbox(SX*2, 0.1, SZ*2, mat.concrete, 0,-0.1,0);
-box(SX*2, 1.1, 0.5, mat.edge, 0,-0.1,-SZ-0.25, scene, 0.1);
-box(0.5, 1.1, SZ*2+0.5, mat.edge, -SX-0.25,-0.1,-0.25, scene, 0.1);
-sbox(SX*2, 0.04, 27, mat.asphalt, 0,0,4.5);          // explanada z -9 … 18
-sbox(SX*2, 0.03, 7.8, mat.road, 0,0,21.9);           // carretera z 18 … 25.8
+// =====================================================================
+// Base y suelo: cada superficie a su altura, sin planos superpuestos
+//   hormigón 0 · carretera 0.03 · asfalto 0.04 · placa cargadores 0.06 · placas lavado 0.07 · césped 0.12
+// Circulación (sentido único): entrada a la izquierda → carril lateral hacia el lavado
+//   o carril delantero (cargadores, aparcamiento, surtidores) → pasillo central ante el edificio → salida a la derecha
+// =====================================================================
+const SX = 41, ZB = -28, ZF = 26, ZC = (ZB+ZF)/2, ZD = ZF-ZB;
+box(SX*2+2.4, 1.4, ZD+2.4, mat.edge, 0,-1.5,ZC, scene, 0.4);
+sbox(SX*2, 0.1, ZD, mat.concrete, 0,-0.1,ZC);
+box(SX*2, 1.1, 0.5, mat.edge, 0,-0.1,ZB-0.25, scene, 0.1);
+box(0.5, 1.1, ZD+0.5, mat.edge, -SX-0.25,-0.1,ZC-0.25, scene, 0.1);
+sbox(SX*2, 0.04, 27.3, mat.asphalt, 0,0,3.65);        // explanada delantera z -10 … 17.3
+sbox(21, 0.04, 18, mat.asphalt, -30.5,0,-19);          // carril lateral, túneles y salida del lavado
+sbox(14, 0.04, 18, mat.asphalt, 34,0,-19);             // lavado a mano
+sbox(SX*2, 0.03, 7.8, mat.road, 0,0,21.9);             // carretera z 18 … 25.8
 for(let x=-SX+1.5; x<SX; x+=3.4) mark(1.9,0.18, x,21.9, lineMat, scene, 0.03);
 mark(SX*2,0.12, 0,25.3, lineMat, scene, 0.03);
-[[-SX,-34],[-26,22],[30,SX]].forEach(([a,b])=> box(b-a,0.2,1.4, mat.white, (a+b)/2,0.04,17.3, scene, 0.05));
+[[-33,31],[39,SX]].forEach(([a,b])=> box(b-a,0.2,1.4, mat.white, (a+b)/2,0.04,17.3, scene, 0.05));
+// bordillos de la acera del edificio
+box(47.3,0.18,0.3, mat.white, 3.5,0,-10.15, scene, 0.04);
+box(0.3,0.18,18, mat.white, -20.15,0,-19, scene, 0.04);
+box(0.3,0.18,18, mat.white, 27.15,0,-19, scene, 0.04);
 const arrowTex = tex(128,256,(g)=>{ g.fillStyle='#fff'; g.fillRect(52,90,24,150); g.beginPath(); g.moveTo(14,100); g.lineTo(64,10); g.lineTo(114,100); g.closePath(); g.fill(); });
 const arrowMat = decal({map:arrowTex, transparent:true});
-mark(1.2,2.4, -30,13.5, arrowMat); mark(1.2,2.4, 26,13.5, arrowMat, scene, 0.04, Math.PI);
-mark(1.2,2.4, -18,6, arrowMat, scene, 0.04, -Math.PI/2); mark(1.2,2.4, 14,8, arrowMat, scene, 0.04, -Math.PI/2);
+mark(1.2,2.4, -37,13.5, arrowMat);                                  // entrada
+mark(1.2,2.4, -38.7,-6, arrowMat);                                  // carril lateral hacia el lavado
+mark(1.2,2.4, -22,-14, arrowMat, scene, 0.04, Math.PI);             // salida de los túneles
+mark(1.2,2.4, -12,13, arrowMat, scene, 0.04, -Math.PI/2);           // carril delantero
+mark(1.2,2.4, 0,12, arrowMat, scene, 0.04, -Math.PI/2);
+mark(1.2,2.4, -12,-7, arrowMat, scene, 0.04, -Math.PI/2);           // pasillo central
+mark(1.2,2.4, 14,-7, arrowMat, scene, 0.04, -Math.PI/2);
+mark(1.2,2.4, 34,0, arrowMat, scene, 0.04, Math.PI);                // hacia la salida
+mark(1.2,2.4, 35,13.5, arrowMat, scene, 0.04, Math.PI);             // salida
 
 // =====================================================================
 // Coches, personas, árboles, farolas
@@ -246,17 +265,18 @@ function chair(x,z,parent,m,y=0.08){ box(0.42,0.08,0.42, m, x,y+0.42,z, parent, 
 function roundTable(x,z,parent,top=mat.white,y=0.08){ cyl(0.5,0.5,0.06, top, x,y+0.78,z, parent); cyl(0.05,0.05,0.78, mat.darkMetal, x,y,z, parent, 8); cyl(0.25,0.25,0.04, mat.darkMetal, x,y,z, parent, 12); }
 
 // =====================================================================
-// ZONA · Surtidores Moeve
+// ZONA · Surtidores Moeve (delante de la tienda; se cruzan de izquierda a derecha)
 // =====================================================================
-const surt = zone('surt', -2, 9);
-[[-6,-3.4],[6,-3.4],[-6,3.4],[6,3.4]].forEach(([x,z])=> box(0.55,5.2,0.55, mat.white, x,0.04,z, surt, 0.12));
-box(17.5,0.9,11.4, mat.white, 0,5.2,0, surt, 0.2);
-box(17.7,0.42,11.6, mat.teal, 0,5.45,0, surt, 0.12);
-solarArray(surt,-8,8,-5.2,5.2,5.87);
-for(const x of [-5,0,5]) for(const z of [-2.5,2.5]) box(2.4,0.05,0.6, emis(0xfff7e8,0.9), x,5.15,z, surt, 0.02);
+const surt = zone('surt', 15, 3);
+for(const x of [-7,7]) for(const z of [-2.75,2.75]) box(0.55,5.2,0.55, mat.white, x,0.04,z, surt, 0.12);
+box(22,0.9,11.6, mat.white, 0,5.2,0, surt, 0.2);
+box(22.2,0.42,11.8, mat.teal, 0,5.45,0, surt, 0.12);
+for(const x of [-7.5,-2.5,2.5,7.5]) for(const z of [-3.6,0,3.6]) box(2.4,0.05,0.6, emis(0xfff7e8,0.9), x,5.15,z, surt, 0.02);
 const moeveTex = textTex('moeve',{bg:'#00a19a',fg:'#ffffff',font:'800 170px Helvetica'});
-sign(5.2,1.3, moeveTex, 0,5.65,5.82, 0, surt, 0.6);
-sign(5.2,1.3, moeveTex, 8.86,5.65,0, Math.PI/2, surt, 0.6);
+sign(5.2,1.3, moeveTex, 0,5.65,5.92, 0, surt, 0.6);
+sign(5.2,1.3, moeveTex, 0,5.65,-5.92, Math.PI, surt, 0.6);
+sign(5.2,1.3, moeveTex, 11.12,5.65,0, Math.PI/2, surt, 0.6);
+sign(5.2,1.3, moeveTex, -11.12,5.65,0, -Math.PI/2, surt, 0.6);
 const pumpScreen = tex(256,256,(g)=>{ g.fillStyle='#0f1a2a'; g.fillRect(0,0,256,256); g.fillStyle='#00d1c4'; g.font='700 54px Helvetica'; g.textAlign='center'; g.fillText('1,63',128,105); g.font='500 30px Helvetica'; g.fillStyle='#9fb3c8'; g.fillText('€/L · pago gow',128,165); });
 function pump(x,z,parent){
   box(0.95,1.9,0.62, mat.white, x,0.29,z, parent, 0.1);
@@ -264,254 +284,264 @@ function pump(x,z,parent){
   for(const s of [1,-1]) sign(0.55,0.5, pumpScreen, x, 1.55, z + s*0.32, s>0?0:Math.PI, parent, 0.8);
   cyl(0.04,0.04,1.2, mat.darkMetal, x+0.5,0.55,z, parent, 8);
 }
-for(const ix of [-4.5,4.5]){ box(1.5,0.25,7.2, M(0xd8d2ca), ix,0.04,0, surt, 0.08); pump(ix,-1.8,surt); pump(ix,1.8,surt); }
-car(0xd9dde2, -6.7,-1.3, 0, surt);
-car(0x9c2b2b, 6.4,1.0, Math.PI, surt);
-person(-2.6,-0.2,0x3b5998,surt,0.04);
-nl(0xfff2dd, -6,4.5,9, 60, 14); nl(0xfff2dd, 2,4.5,9, 60, 14);
-const totem = new THREE.Group(); totem.position.set(-36.2,0.04,14.2); scene.add(totem);
+for(const iz of [-2.75,2.75]){ box(17,0.25,1.5, M(0xd8d2ca), 0,0.04,iz, surt, 0.08); for(const x of [-5,0,5]) pump(x,iz,surt); }
+car(0xd9dde2, -5,-1.0, Math.PI/2, surt);
+car(0x9c2b2b, 5,1.05, Math.PI/2, surt);
+car(0x3b6ea5, 0,4.7, Math.PI/2, surt);
+person(2.4,-4.3,0x3b5998,surt,0.04);
+nl(0xfff2dd, 9,4.5,3, 60, 14); nl(0xfff2dd, 21,4.5,3, 60, 14);
+const totem = new THREE.Group(); totem.position.set(-31,0.04,15.4); scene.add(totem);
 box(2.0,6.6,0.6, mat.navy, 0,0,0, totem, 0.15);
 box(2.1,1.4,0.66, mat.teal, 0,6.6,0, totem, 0.12);
 sign(1.8,1.1, textTex('moeve',{bg:'#00a19a',fg:'#fff',font:'800 300px Helvetica',w:1024,h:600}), 0,7.3,0.34,0,totem,0.7);
 sign(1.7,4.2, tex(400,1000,(g)=>{ g.fillStyle='#1c2a4a'; g.fillRect(0,0,400,1000); [['Gasolina 95','1,63'],['Diésel','1,52'],['Diésel renov.','1,79'],['Carga EV','0,49']].forEach(([n,p],i)=>{ const y=120+i*230; g.fillStyle='#9fb3c8'; g.font='500 44px Helvetica'; g.textAlign='left'; g.fillText(n,30,y); g.fillStyle='#ffffff'; g.font='700 96px Helvetica'; g.fillText(p,30,y+100); }); }), 0,2.6,0.31,0,totem,0.5);
 
 // =====================================================================
-// ZONA · Supercargadores (delante del parque y la terraza)
+// ZONA · Supercargadores (dos filas de 5, isla central y pérgola solar)
 // =====================================================================
-const ev = zone('ev', -22, -4.4);
+const ev = zone('ev', -28, 3);
 const EVY = 0.06;
-sbox(28.6, 0.02, 8.4, M(0x4f6462,{r:.95}), 0,0.04,0.5, ev);
-const bayX = []; for(let i=0;i<10;i++) bayX.push(-12.15 + i*2.7);
-for(let i=0;i<=10;i++) mark(0.12,5.4, -13.5+i*2.7, 0.5, lineMat, ev, EVY);
+sbox(14.6, 0.02, 13, M(0x4f6462,{r:.95}), 0,0.04,0, ev);
+const bayX = [-5.4,-2.7,0,2.7,5.4];
 const boltMat = decal({map: tex(128,128,(g)=>{ g.fillStyle='#4f6462'; g.fillRect(0,0,128,128); g.fillStyle='#00d1c4'; g.beginPath(); g.moveTo(70,10); g.lineTo(30,72); g.lineTo(60,72); g.lineTo(48,118); g.lineTo(98,50); g.lineTo(66,50); g.closePath(); g.fill(); })});
-for(const x of bayX) mark(1.1,1.1, x,2.6, boltMat, ev, EVY);
+box(14,0.18,1.6, M(0xd8d2ca), 0,EVY,0, ev, 0.06);
 const chargerGlow = [];
-for(const x of bayX){
-  box(0.6,2.3,0.45, mat.white, x,EVY,-2.6, ev, 0.12);
-  box(0.62,0.5,0.47, mat.navy, x,EVY+1.6,-2.6, ev, 0.08);
-  const strip = box(0.08,1.4,0.04, emis(0x00e5d4,1.6), x-0.18,EVY+0.4,-2.36, ev, 0.02); chargerGlow.push(strip.material);
-  const cable = new THREE.Mesh(new THREE.TorusGeometry(0.35,0.04,6,16,Math.PI*1.2), mat.tire); cable.position.set(x+0.32,1.05,-2.45); cable.rotation.y=Math.PI/2; ev.add(cable);
-  box(0.3,0.2,0.3, M(0xffd33d), x,EVY,-1.95, ev, 0.05);
+for(const s of [1,-1]){
+  for(let i=0;i<=5;i++) mark(0.12,4.8, -6.75+i*2.7, s*3.7, lineMat, ev, EVY);
+  for(const x of bayX) mark(1.1,1.1, x, s*5.4, boltMat, ev, EVY, s>0?Math.PI:0);
 }
-[0xffffff,0x22262c,null,0x6f8fa8,0xc9452c,null,0xdedede,0x2f4f7f,null,0x8b8f94].forEach((c,i)=>{ if(c!==null) car(c, bayX[i], 0.6, Math.PI, ev, EVY); });
-for(const x of [-13.5,-4.5,4.5,13.5]) for(const z of [-3.2,4.0]) box(0.25,3.7,0.25, mat.darkMetal, x,EVY,z, ev, 0.05);
-for(const z of [-3.2,4.0]) box(27.6,0.22,0.3, mat.darkMetal, 0,3.66,z, ev, 0.05);
-const evSolar = solarMat(26,2);
-for(let r=0;r<3;r++){ const p = box(27.8,0.12,2.25, evSolar, 0,0,0, ev, 0.03); p.position.set(0, 4.0+r*0.08, -2.4+r*2.45); p.rotation.x = -0.18; }
-const evSign = new THREE.Group(); evSign.position.set(-14.6,EVY,4.6); ev.add(evSign);
+for(const x of bayX){
+  box(0.6,2.3,0.9, mat.white, x,EVY+0.18,0, ev, 0.12);
+  box(0.62,0.5,0.92, mat.navy, x,EVY+1.78,0, ev, 0.08);
+  for(const s of [1,-1]){
+    const strip = box(0.08,1.4,0.04, emis(0x00e5d4,1.6), x-0.18,EVY+0.58,s*0.47, ev, 0.02); chargerGlow.push(strip.material);
+    const cable = new THREE.Mesh(new THREE.TorusGeometry(0.35,0.04,6,16,Math.PI*1.2), mat.tire); cable.position.set(x+0.32,1.2,s*0.55); cable.rotation.y=Math.PI/2; ev.add(cable);
+  }
+}
+[0xffffff,0x22262c,null,0x6f8fa8,0xc9452c].forEach((c,i)=>{ if(c!==null) car(c, bayX[i], 3.7, Math.PI, ev, EVY); });
+[null,0xdedede,0x2f4f7f,null,0x8b8f94].forEach((c,i)=>{ if(c!==null) car(c, bayX[i], -3.7, 0, ev, EVY); });
+for(const x of [-6.9,0,6.9]){ box(0.25,3.6,0.25, mat.darkMetal, x,EVY+0.18,0, ev, 0.05); box(0.22,0.2,12.6, mat.darkMetal, x,3.55,0, ev, 0.04); }
+box(14,0.22,0.3, mat.darkMetal, 0,3.6,0, ev, 0.05);
+solarArray(ev,-7.2,7.2,-6.3,6.3,3.75,{rowD:2.0,gap:0.25,tilt:0.1});
+const evSign = new THREE.Group(); evSign.position.set(-7.8,EVY,6.7); ev.add(evSign);
 box(0.25,4.2,0.25, mat.darkMetal, 0,0,0, evSign, 0.05);
 sign(3.2,1.0, textTex('Supercargadores',{w:1024,h:300,bg:'#1c2a4a',fg:'#00e5d4',font:'700 120px Helvetica'}), 1.5,4.4,0.14, 0, evSign, 0.7);
-person(-6,-1,0x1c2a4a,ev,EVY);
-nl(0x7fffe9, -22,3,-4, 45, 22);
+person(4,-6.2,0x1c2a4a,ev,EVY);
+nl(0x7fffe9, -28,3,3, 45, 22);
 
 // =====================================================================
-// ZONA · Casa Ysla (interior visible, ventanales al parque)
-// =====================================================================
-const ysla = zone('ysla', -27.5, -19.5);
-const YW = 13, YD = 10, YH = 4.2;
-const yWall = M(0xf3e6d3,{r:.85});
-sbox(YW-0.4, 0.08, YD-0.4, M(0xc79a6b,{r:.75}), 0,0,0, ysla);
-box(YW, YH, 0.3, yWall, 0,0,-YD/2+0.15, ysla, 0.06);
-box(0.3, YH, YD, yWall, -YW/2+0.15,0,0, ysla, 0.06);
-// fachada hacia la explanada
-box(YW,0.8,0.3, mat.terracotta, 0,0,YD/2-0.15, ysla, 0.06);
-box(YW,2.6,0.08, mat.glass, 0,0.8,YD/2-0.15, ysla, 0.02);
-box(YW,0.8,0.3, mat.terracotta, 0,3.4,YD/2-0.15, ysla, 0.06);
-for(const x of [-6.35,-3.2,0,3.2,6.35]) box(0.1,2.6,0.14, mat.darkWood, x,0.8,YD/2-0.15, ysla, 0.02);
-// lateral: ventanales al parque
-box(0.3,0.8,YD, mat.terracotta, YW/2-0.15,0,0, ysla, 0.06);
-box(0.08,2.6,YD, mat.glass, YW/2-0.15,0.8,0, ysla, 0.02);
-box(0.3,0.8,YD, mat.terracotta, YW/2-0.15,3.4,0, ysla, 0.06);
-for(const z of [-4.85,-2.4,0,2.4,4.85]) box(0.14,2.6,0.1, mat.darkWood, YW/2-0.15,0.8,z, ysla, 0.02);
-const yslaTex = textTex('Casa Ysla',{w:1400,h:175,bg:'#c8694a',fg:'#fff6e8',font:'italic 700 120px Georgia'});
-sign(7,0.7, yslaTex, 0,3.8,YD/2+0.02, 0, ysla, 0.55);
-sign(6,0.6, yslaTex, YW/2+0.02,3.8,0, Math.PI/2, ysla, 0.55);
-const yRoof = new THREE.Group(); ysla.add(yRoof);
-box(YW+0.4,0.35,YD+0.4, mat.roof, 0,YH,0, yRoof, 0.1);
-box(2.0,0.8,1.3, mat.metal, -3.5,YH+0.35,-2.5, yRoof, 0.1);
-solarArray(yRoof,-1.6,6.2,-4.8,4.8,YH+0.35); solarArray(yRoof,-6.2,-1.9,-0.6,4.8,YH+0.35);
-// barra, cafetera, vitrina y carta
-box(7.5,1.1,0.9, mat.darkWood, -1.8,0.08,-3.9, ysla, 0.05);
-box(7.7,0.08,1.0, M(0xf4f1ea,{r:.3}), -1.8,1.18,-3.9, ysla, 0.02);
-box(1.1,0.65,0.6, mat.metal, -4.2,1.26,-4.0, ysla, 0.08);
-box(1.6,0.5,0.7, M(0xdff1f7,{r:.05,op:.5}), 0.3,1.26,-3.9, ysla, 0.04);
-for(let i=0;i<4;i++) box(0.25,0.12,0.25, M([0xd9a066,0xb5652f,0xf0d9a8,0x8a4f2a][i]), -0.15+i*0.3,1.3,-3.9, ysla, 0.05);
-sign(4.2,1.6, tex(840,320,(g,w,h)=>{ g.fillStyle='#24302a'; g.fillRect(0,0,w,h); g.fillStyle='#f6eedd'; g.font='italic 700 54px Georgia'; g.textAlign='center'; g.fillText('Casa Ysla',w/2,64); g.font='400 34px Georgia'; g.textAlign='left'; ['Café de especialidad','Tostadas y bollería','Zumos naturales','Para llevar'].forEach((t,i)=> g.fillText('· '+t, 60+(i%2)*400, 150+Math.floor(i/2)*90)); }), -1.8,2.7,-YD/2+0.31, 0, ysla, 0.45);
-box(3,0.08,0.35, mat.darkWood, 2.8,2.3,-4.65, ysla, 0.02);
-for(let i=0;i<6;i++) cyl(0.1,0.08,0.2, M([0xffffff,0xc8694a,0x3d6b4f][i%3]), 1.6+i*0.45,2.38,-4.6, ysla, 10);
-for(const x of [-4.4,-3,-1.6,0,1.4]) { cyl(0.2,0.2,0.06, mat.darkWood, x,0.85,-3.0, ysla, 12); cyl(0.04,0.04,0.78, mat.darkMetal, x,0.08,-3.0, ysla, 6); }
-box(0.45,2.6,3, mat.darkWood, -6.05,0.08,1.6, ysla, 0.04);
-for(let r=0;r<4;r++) for(let i=0;i<6;i++) box(0.3,0.42,0.18, M([0xc8694a,0x3d6b4f,0xf3c13a,0x1c2a4a,0xe9e3da][(r+i)%5]), -5.95,0.3+r*0.62,0.5+i*0.44, ysla, 0.02);
-const yChair = M(0x3d6b4f,{r:.6});
-for(const [x,z] of [[-3.8,0],[-1,0.4],[-3.6,3],[-0.6,3.2],[2.2,1.4]]){
-  roundTable(x,z,ysla, M(0xf4f1ea,{r:.4}));
-  chair(x+0.85,z,ysla,yChair); chair(x-0.85,z,ysla,yChair);
-  cyl(0.008,0.008,1.0, mat.darkMetal, x,YH-1.0,z, ysla, 4);
-  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.32,0.3,16,1,true), emis(0xffc879,0.6)); shade.position.set(x,YH-1.1,z); ysla.add(shade);
-}
-// barra junto al ventanal del parque
-box(0.5,0.06,8.2, mat.darkWood, YW/2-0.6,1.05,0, ysla, 0.02);
-for(const z of [-3.6,-2.4,-1.2,0,1.2,2.4,3.6]){ cyl(0.18,0.18,0.06, yChair, YW/2-1.25,0.8,z, ysla, 12); cyl(0.03,0.03,0.72, mat.darkMetal, YW/2-1.25,0.08,z, ysla, 6); }
-plant(-5.6,-3.9,ysla); plant(5.6,-4.2,ysla); plant(-5.6,4.3,ysla);
-person(-2.2,-3.0,0x3d6b4f,ysla,0.08); person(-1,1.2,0xc8694a,ysla,0.08); person(4.5,-1.2,0x6b8e23,ysla,0.08);
-nl(0xffc98a, -27.5,3.2,-19.5, 30, 14, 8);
-// terraza
-const yTerr = new THREE.Group(); yTerr.position.set(0,0,7.1); ysla.add(yTerr);
-box(YW,0.15,3.8, mat.wood, 0,0,0, yTerr, 0.05);
-const umbMat = M(0xf5ecd9,{r:.8});
-for(const x of [-4.2,0,4.2]){
-  roundTable(x,0,yTerr,M(0xffffff,{r:.5}),0.15);
-  for(const [dx,dz] of [[0.9,0],[-0.9,0],[0,0.9],[0,-0.9]]) chair(x+dx,dz,yTerr,yChair,0.15);
-  cyl(0.04,0.04,2.4, mat.darkMetal, x,1.0,0, yTerr, 6);
-  const u=new THREE.Mesh(new THREE.ConeGeometry(1.5,0.55,8), umbMat); u.position.set(x,3.3,0); u.castShadow=true; yTerr.add(u);
-}
-person(-3.3,0.9,0xc8694a,yTerr,0.15); person(1,-0.9,0x8e44ad,yTerr,0.15);
-
-// =====================================================================
-// ZONA · Parque infantil (pegado a los ventanales de Casa Ysla)
-// =====================================================================
-const park = zone('park', -11.5, -18);
-const PY = 0.12;
-box(13,PY,14, mat.grass, 0,0,0, park, 0.05);
-sbox(3.2,0.04,3.2, mat.sand, -3,PY,3.5, park);
-for(const [w,d,x,z] of [[3.4,0.2,-3,1.8],[3.4,0.2,-3,5.2],[0.2,3.4,-4.7,3.5],[0.2,3.4,-1.3,3.5]]) box(w,0.2,d, mat.wood, x,PY,z, park, 0.04);
-const fenceMat = M(0xffffff,{r:.6});
-function fenceLine(x1,z1,x2,z2){ const len=Math.hypot(x2-x1,z2-z1), n=Math.max(1,Math.floor(len/0.8)); const ang=Math.atan2(x2-x1,z2-z1);
-  for(const y of [0.75,0.35]){ const r=box(0.08,0.08,len, fenceMat, (x1+x2)/2,PY+y,(z1+z2)/2, park, 0.02); r.rotation.y=ang; }
-  for(let i=0;i<=n;i++){ const t=i/n; box(0.1,0.95,0.1, fenceMat, x1+(x2-x1)*t,PY,z1+(z2-z1)*t, park, 0.03); } }
-// valla: abierta hacia Casa Ysla (puerta en el lado izquierdo) y hacia los cargadores
-fenceLine(6.4,-6.9,6.4,6.9); fenceLine(-6.4,6.9,-1,6.9); fenceLine(1.2,6.9,6.4,6.9); fenceLine(-6.4,-6.9,-6.4,-1.5); fenceLine(-6.4,1.5,-6.4,6.9);
-const tw = new THREE.Group(); tw.position.set(-3,PY,-3.5); park.add(tw);
-for(const [x,z] of [[-0.9,-0.9],[0.9,-0.9],[-0.9,0.9],[0.9,0.9]]) box(0.18,2.9,0.18, M(C.blue), x,0,z, tw, 0.04);
-box(2.1,0.2,2.1, mat.wood, 0,1.6,0, tw, 0.05);
-const roofP = new THREE.Mesh(new THREE.ConeGeometry(1.7,1.1,4), M(C.red,{r:.5})); roofP.rotation.y=Math.PI/4; roofP.position.set(0,3.45,0); roofP.castShadow=true; tw.add(roofP);
-const slide = box(1.0,0.12,3.6, M(C.yellow,{r:.35}), 0,0,0, tw, 0.05); slide.position.set(0,0.95,2.55); slide.rotation.x = 0.46;
-for(let i=0;i<5;i++) box(1.1,0.07,0.12, M(C.blue), 0,0.3+i*0.32,-1.15, tw, 0.02);
-const sw = new THREE.Group(); sw.position.set(2.6,PY,-2); park.add(sw);
-for(const z of [-1.8,1.8]) for(const dx of [-0.7,0.7]){ const p=box(0.14,2.9,0.14, M(C.red), dx*0.55,0,z, sw, 0.04); p.rotation.z = dx>0?-0.22:0.22; }
-box(0.16,0.16,3.9, M(C.red), 0,2.75,0, sw, 0.05);
-const seats=[];
-for(const z of [-0.8,0.8]){ const s=new THREE.Group(); s.position.set(0,2.75,z); sw.add(s);
-  for(const dz of [-0.22,0.22]){ const r=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,2.1,4), mat.darkMetal); r.position.set(0,-1.05,dz); s.add(r); }
-  box(0.45,0.08,0.6, M(C.yellow), 0,-2.15,0, s, 0.03); seats.push(s); }
-const ss = new THREE.Group(); ss.position.set(2.6,PY,4); park.add(ss);
-box(0.4,0.45,0.4, M(C.blue), 0,0,0, ss, 0.08);
-const plank = box(3.2,0.12,0.36, M(C.yellow), 0,0.45,0, ss, 0.05);
-box(2.0,0.12,0.6, mat.wood, -4.6,PY+0.5,-5.8, park, 0.04); box(2.0,0.6,0.1, mat.wood, -4.6,PY+0.62,-6.1, park, 0.04);
-tree(5,-5.8,1,park,PY); tree(-5.4,5.6,0.8,park,PY); tree(5.3,5.6,0.7,park,PY);
-person(-4.2,-4.8,0xe0483e,park,PY); person(4.6,1.2,0xf3c13a,park,PY);
-const kids=[person(-3,3.8,0x3b7dd8,park,PY), person(1,-3,0xe0483e,park,PY), person(3.4,-1.6,0x6b8e23,park,PY)]; kids.forEach(k=>k.scale.setScalar(0.62));
-
-// =====================================================================
-// ZONA · Carrefour Express (interior visible) + ventanilla 24 h
-// =====================================================================
-const cf = zone('cf', 3, -19.5);
-const CW = 12, CD = 10, CH = 4.4;
-const cfWall = M(0xf1efea,{r:.8});
-const tileTex = tex(256,256,(g)=>{ g.fillStyle='#e9e6e0'; g.fillRect(0,0,256,256); g.strokeStyle='#cfcac2'; g.lineWidth=3; for(let i=0;i<=256;i+=64){ g.beginPath(); g.moveTo(i,0); g.lineTo(i,256); g.stroke(); g.beginPath(); g.moveTo(0,i); g.lineTo(256,i); g.stroke(); } });
-tileTex.wrapS = tileTex.wrapT = THREE.RepeatWrapping; tileTex.repeat.set(6,5);
-sbox(CW-0.4,0.08,CD-0.4, new THREE.MeshStandardMaterial({map:tileTex, roughness:.5}), 0,0,0, cf);
-box(CW,CH,0.3, cfWall, 0,0,-CD/2+0.15, cf, 0.06);
-box(0.3,CH,CD, cfWall, -CW/2+0.15,0,0, cf, 0.06);
-box(CW,0.3,0.3, M(0x1f4fa3), 0,0,CD/2-0.15, cf, 0.05);
-box(CW,3.1,0.08, mat.glass, 0,0.3,CD/2-0.15, cf, 0.02);
-box(CW,1.0,0.3, cfWall, 0,3.4,CD/2-0.15, cf, 0.06);
-for(const x of [-5.85,-3,0,3,5.85]) box(0.1,3.1,0.14, mat.darkMetal, x,0.3,CD/2-0.15, cf, 0.02);
-sign(8.4,0.85, tex(1600,165,(g,w,h)=>{ g.fillStyle='#ffffff'; g.fillRect(0,0,w,h); g.textBaseline='middle'; g.font='800 110px Helvetica'; g.fillStyle='#1f4fa3'; g.textAlign='right'; g.fillText('Carrefour',w/2+120,h/2); g.fillStyle='#e2231a'; g.textAlign='left'; g.font='700 96px Helvetica'; g.fillText(' express',w/2+120,h/2+4); }), 0,3.9,CD/2+0.02, 0, cf, 0.45);
-// lateral derecho con la ventanilla 24 h
-const v24 = new THREE.Group(); v24.userData.zone = 'v24'; cf.add(v24); ZONES.v24 = v24;
-const RX = CW/2-0.15, oz0 = -1.6, oz1 = 0.8, oy0 = 0.95, oy1 = 2.25, oc = (oz0+oz1)/2, ow = oz1-oz0;
-box(0.3,CH,oz0+CD/2, cfWall, RX,0,(-CD/2+oz0)/2, v24, 0.04);
-box(0.3,CH,CD/2-oz1, cfWall, RX,0,(oz1+CD/2)/2, v24, 0.04);
-box(0.3,oy0,ow, cfWall, RX,0,oc, v24, 0.02);
-box(0.3,CH-oy1,ow, cfWall, RX,oy1,oc, v24, 0.02);
-box(0.06,oy1-oy0,ow, M(0xbfe3f2,{r:.05,op:.35}), RX,oy0,oc, v24, 0.01);
-box(0.08,0.08,ow+0.2, M(0x1f4fa3), RX+0.05,oy1,oc, v24, 0.02);
-box(0.7,0.08,ow+0.4, mat.metal, RX+0.45,oy0,oc, v24, 0.02);
-const awn = box(1.3,0.1,ow+1.0, M(0x1f4fa3,{r:.6}), RX+0.7,2.7,oc, v24, 0.03); awn.rotation.z = -0.25;
-sign(2.4,0.9, tex(600,225,(g,w,h)=>{ g.fillStyle='#1f4fa3'; g.fillRect(0,0,w,h); g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle'; g.font='800 120px Helvetica'; g.fillText('24 h',w/2,h*0.42); g.font='600 40px Helvetica'; g.fillText('VENTANILLA',w/2,h*0.82); }), RX+0.17,3.55,oc, Math.PI/2, v24, 0.7);
-box(0.12,0.3,0.2, mat.darkMetal, RX+0.2,1.3,oz1+0.35, v24, 0.03);
-box(0.04,0.08,0.08, emis(0x00e5d4,1.2), RX+0.27,1.48,oz1+0.35, v24, 0.01);
-box(1.0,1.0,ow, M(0xd9d4cc), RX-0.8,0.08,oc, v24, 0.04);
-person(RX-1.6,oc,0x1f4fa3,v24,0.08);
-person(RX+1.3,oc+0.2,0x6b8e23,v24,0.0);
-const cRoof = new THREE.Group(); cf.add(cRoof);
-box(CW+0.4,0.35,CD+0.4, mat.roof, 0,CH,0, cRoof, 0.1);
-box(2.2,0.9,1.4, mat.metal, -3,CH+0.35,-2.5, cRoof, 0.1); box(1.6,0.7,1.2, mat.metal, 2.5,CH+0.35,-3, cRoof, 0.1);
-solarArray(cRoof,-5.8,5.8,-0.9,5.0,CH+0.35); solarArray(cRoof,4.0,5.8,-5.0,-1.0,CH+0.35);
-// neveras al fondo
-const fridgeTex = tex(1024,256,(g,w,h)=>{ g.fillStyle='#dfeef5'; g.fillRect(0,0,w,h); const cols=['#e2231a','#1f4fa3','#f3c13a','#4caf50','#ff8a3d','#ffffff','#7b5ea7'];
-  for(let r=0;r<4;r++) for(let i=0;i<40;i++){ g.fillStyle=cols[(i*3+r)%cols.length]; g.fillRect(8+i*25,12+r*60,16,46); }
-  g.strokeStyle='#9aa7ae'; g.lineWidth=6; for(let x=0;x<=w;x+=128){ g.beginPath(); g.moveTo(x,0); g.lineTo(x,h); g.stroke(); } });
-box(10.6,2.5,0.8, M(0xffffff,{r:.4}), -0.2,0.08,-4.25, cf, 0.05);
-sign(10.2,2.1, fridgeTex, -0.2,1.35,-3.84, 0, cf, 0.6);
-// pasillos
-const prodTex = tex(512,256,(g,w,h)=>{ g.fillStyle='#d9d2c6'; g.fillRect(0,0,w,h); const cols=['#e2231a','#1f4fa3','#f3c13a','#4caf50','#ff8a3d','#7b5ea7','#ffffff','#8d6e63'];
-  for(let r=0;r<4;r++){ g.fillStyle='#a8a196'; g.fillRect(0,r*64+58,w,6); for(let i=0;i<24;i++){ g.fillStyle=cols[(i*5+r*3)%cols.length]; const hh=30+((i*7+r)%3)*8; g.fillRect(4+i*21,r*64+58-hh,16,hh); } } });
-const prodMat = new THREE.MeshStandardMaterial({map:prodTex, roughness:.7});
-const shelfTop = M(0xcfc9be,{r:.7}), shelfEnd = M(0x1f4fa3,{r:.6});
-for(const x of [-3.6,-1.2,1.2]) sbox(1.0,1.9,5.2, [prodMat,prodMat,shelfTop,shelfTop,shelfEnd,shelfEnd], x,0.08,-0.4, cf);
-// caja y frutería
-box(2.6,0.95,0.8, M(0x1f4fa3,{r:.5}), 3.6,0.08,3.0, cf, 0.06);
-box(2.7,0.06,0.9, M(0xf4f4f4,{r:.4}), 3.6,1.03,3.0, cf, 0.02);
-box(0.5,0.35,0.4, mat.darkMetal, 3.0,1.09,3.0, cf, 0.04);
-person(3.6,2.1,0xe2231a,cf,0.08);
-box(2.2,0.7,1.3, mat.wood, -3.8,0.08,3.4, cf, 0.06);
-const fruitCols = [0xe53935,0xfbc02d,0x7cb342,0xff9800];
-for(let i=0;i<4;i++) for(let j=0;j<3;j++){ const f=new THREE.Mesh(new THREE.SphereGeometry(0.13,10,8), M(fruitCols[i])); f.position.set(-4.6+i*0.55,0.92,3.0+j*0.35); cf.add(f); }
-person(-1.2,2.4,0x8e44ad,cf,0.08); person(0,-3.2,0x3b5998,cf,0.08);
-nl(0xf2f6ff, 3,3.4,-19.5, 30, 14, 8);
-
-// ZONA · Taquillas «Pide y recoge»
-const lock = zone('lock', 6.4, -12.4);
-box(3.6,2.5,0.8, mat.navy, 0,0,0, lock, 0.1);
-sign(3.3,2.2, tex(660,440,(g)=>{ g.fillStyle='#1c2a4a'; g.fillRect(0,0,660,440); for(let r=0;r<3;r++) for(let c=0;c<4;c++){ const x=14+c*130, y=14+r*138; g.fillStyle=(r*4+c)%5===2?'#00a19a':'#2b3d63'; g.fillRect(x,y,118,124); g.fillStyle='#9fb3c8'; g.fillRect(x+96,y+56,8,14);} g.fillStyle='#0f1a2a'; g.fillRect(540,14,106,412); g.fillStyle='#00d1c4'; g.fillRect(556,40,74,110); g.fillStyle='#fff'; g.font='600 22px Helvetica'; g.textAlign='center'; g.fillText('PIN',593,190); }), 0,1.25,0.41, 0, lock, 0.5);
-box(3.8,0.35,1.0, mat.teal, 0,2.5,0.05, lock, 0.08);
-solarArray(lock,-1.8,1.8,-0.45,0.55,2.85,{rowD:1.0});
-sign(3.4,0.3, textTex('PIDE Y RECOGE',{w:1024,h:100,bg:'#00a19a',fg:'#fff',font:'700 70px Helvetica'}), 0,2.67,0.56, 0, lock, 0.6);
-
-// =====================================================================
-// ZONA · Aparcamiento con plazas PMR
+// ZONA · Aparcamiento (dos filas) con plazas PMR junto al edificio
 // =====================================================================
 const pk = zone('parking', 0, 0);
-sbox(SX-11.5, 0.04, 16.8, mat.asphalt, (SX+11.5)/2,0,-17.4, pk);
 const wheelTex = tex(256,256,(g)=>{ g.fillStyle='#2f6fd0'; g.fillRect(0,0,256,256); g.strokeStyle='#fff'; g.fillStyle='#fff'; g.lineWidth=16; g.lineCap='round'; g.lineJoin='round';
   g.beginPath(); g.arc(112,50,20,0,Math.PI*2); g.fill();
   g.beginPath(); g.moveTo(108,84); g.lineTo(104,150); g.lineTo(168,150); g.lineTo(190,206); g.stroke();
   g.beginPath(); g.moveTo(106,110); g.lineTo(156,110); g.stroke();
   g.beginPath(); g.arc(112,170,52,-0.15*Math.PI,1.2*Math.PI); g.stroke(); });
 const pmrFill = decal({color:0x2f6fd0}), pmrIcon = decal({map:wheelTex});
-const rowA = -23.1, rowB = -12.1;
-let x0 = 12;
-mark(0.12,5,x0,rowA,lineMat,pk);
+const rB = -1.5, rA = 3.5;   // fila B da al pasillo central (lado edificio), fila A al carril delantero
+let x0 = -18.6;
+mark(0.12,5,x0,rB,lineMat,pk);
+for(let i=0;i<2;i++){ x0+=2.5; mark(0.12,5,x0,rB,lineMat,pk); }
 for(let i=0;i<2;i++){
-  const w=3.6; mark(w-0.3,4.7, x0+w/2,rowA, pmrFill, pk, 0.042); mark(1.8,1.8, x0+w/2,rowA+0.8, pmrIcon, pk, 0.046, Math.PI);
-  x0+=w; mark(0.12,5,x0,rowA,lineMat,pk);
-  const post = new THREE.Group(); post.position.set(x0-w/2,0.04,-25.4); pk.add(post);
-  cyl(0.05,0.05,2.2, mat.darkMetal, 0,0,0, post, 8); sign(0.7,0.7, wheelTex, 0,2.1,0.07, 0, post, 0.4);
+  const w=3.6; mark(w-0.3,4.7, x0+w/2,rB, pmrFill, pk, 0.042); mark(1.8,1.8, x0+w/2,rB-0.8, pmrIcon, pk, 0.046);
+  x0+=w; mark(0.12,5,x0,rB,lineMat,pk);
+  const post = new THREE.Group(); post.position.set(x0-w/2,0.04,rB+2.2); pk.add(post);
+  cyl(0.05,0.05,2.2, mat.darkMetal, 0,0,0, post, 8); sign(0.7,0.7, wheelTex, 0,2.1,-0.07, Math.PI, post, 0.4);
 }
-for(let i=0;i<7;i++){ x0+=2.5; mark(0.12,5,x0,rowA,lineMat,pk); }
-for(let i=0;i<=10;i++) mark(0.12,5, 12+i*2.5, rowB, lineMat, pk);
-mark(1.2,2.4, 24,-17.6, arrowMat, pk, 0.04, Math.PI/2);
-car(0xffffff, 13.8,rowA, Math.PI, pk); car(0x2b4a6f, 20.45,rowA, Math.PI, pk); car(0xa33b2e, 25.45,rowA, Math.PI, pk); car(0x777b80, 30.45,rowA, Math.PI, pk); car(0xe6d9b8, 35.45,rowA, Math.PI, pk);
-car(0x22262c, 13.25,rowB, 0, pk); car(0xd9dde2, 18.25,rowB, 0, pk); car(0x3c6e47, 25.75,rowB, 0, pk); car(0x9aa0a8, 33.25,rowB, 0, pk);
-person(15.2,-20.2,0x1c2a4a,pk,0.04);
-for(const [za,zb] of [[-25.5,-20.7],[-14.5,-9.7]]){
-  const front = zb-0.3, back = za+0.3;
-  for(const x of [12.3,18.5,24.7,30.9,37.1]) for(const z of [back,front]) box(0.22,3.3,0.22, mat.darkMetal, x,0.04,z, pk, 0.04);
-  for(const z of [back,front]) box(25.2,0.2,0.28, mat.darkMetal, 24.7,3.3,z, pk, 0.04);
-  solarArray(pk,12.1,37.3,za,zb,3.5,{rowD:2.2,gap:0.3,tilt:0.12});
-}
+for(let i=0;i<=5;i++) mark(0.12,5, -18.6+i*2.44, rA, lineMat, pk);
+mark(12.4,0.12, -12.4,1, lineMat, pk);
+car(0x22262c, -17.35,rB, 0, pk); car(0xd9dde2, -11.3,rB, 0, pk);
+car(0xffffff, -17.38,rA, Math.PI, pk); car(0x2b4a6f, -12.5,rA, Math.PI, pk); car(0xa33b2e, -10.06,rA, Math.PI, pk);
+person(-8.6,-4.6,0x1c2a4a,pk,0.04);
+for(const x of [-18.4,-12.4,-6.4]){ box(0.22,3.3,0.22, mat.darkMetal, x,0.04,1, pk, 0.04); box(0.22,0.2,10, mat.darkMetal, x,3.2,1, pk, 0.04); }
+box(12.6,0.2,0.28, mat.darkMetal, -12.4,3.3,1, pk, 0.04);
+solarArray(pk,-18.8,-6.0,-4,6,3.45,{rowD:2.3,gap:0.2,tilt:0.12});
 
 // =====================================================================
-// ZONA · Tres túneles de lavado
+// EDIFICIO ÚNICO · Casa Ysla (izquierda) + Moeve x Carrefour Express (derecha)
+//   Dentro solo los separa una línea en el suelo; la fachada cambia de material.
 // =====================================================================
-const wash = zone('wash', 22, -2);
+const BH = 4.4, BD = 12, FZ = BD/2-0.15;
+// ---------- Casa Ysla: madera y terracota, ventanales y terraza hacia el parque
+const ysla = zone('ysla', 2, -20);
+const YW = 12, Y0 = -YW/2, LX = Y0+0.15;
+const yWall = M(0xf3e6d3,{r:.85});
+sbox(YW, 0.08, BD-0.4, M(0xc79a6b,{r:.75}), 0,0,0, ysla);
+box(YW, BH, 0.3, yWall, 0,0,-BD/2+0.15, ysla, 0.06);
+box(YW,0.8,0.3, mat.terracotta, 0,0,FZ, ysla, 0.06);
+box(YW,2.6,0.08, mat.glass, 0,0.8,FZ, ysla, 0.02);
+box(YW,1.0,0.3, mat.terracotta, 0,3.4,FZ, ysla, 0.06);
+for(let x=Y0+0.25; x<YW/2-0.1; x+=0.42) box(0.14,1.0,0.1, mat.wood, x,3.4,FZ+0.2, ysla, 0.02);
+for(const x of [-5.85,-3,-0.2,2.7,4.3,5.85]) box(0.1,2.6,0.14, mat.darkWood, x,0.8,FZ, ysla, 0.02);
+box(1.5,0.03,1.0, M(0x6e4a30,{r:.9}), 3.5,0,FZ+0.8, ysla, 0.01);
+const yAwn = box(YW-0.2,0.1,1.5, M(0xc8694a,{r:.7}), 0,3.15,FZ+0.8, ysla, 0.03); yAwn.rotation.x = 0.2;
+box(0.3,0.8,BD, mat.terracotta, LX,0,0, ysla, 0.06);
+box(0.08,2.6,BD, mat.glass, LX,0.8,0, ysla, 0.02);
+box(0.3,1.0,BD, mat.terracotta, LX,3.4,0, ysla, 0.06);
+for(const z of [-5.85,-3,0,3,5.85]) box(0.14,2.6,0.1, mat.darkWood, LX,0.8,z, ysla, 0.02);
+const yslaTex = textTex('Casa Ysla',{w:1400,h:175,bg:'#c8694a',fg:'#fff6e8',font:'italic 700 120px Georgia'});
+sign(6.4,0.7, yslaTex, 0,3.85,FZ+0.33, 0, ysla, 0.55);
+sign(6,0.6, yslaTex, Y0-0.04,3.85,0, -Math.PI/2, ysla, 0.55);
+const yRoof = new THREE.Group(); ysla.add(yRoof);
+sbox(YW+0.2,0.35,BD+0.4, mat.roof, -0.1,BH,0, yRoof);
+sbox(YW+0.2,0.45,0.25, mat.terracotta, -0.1,BH+0.35,BD/2+0.08, yRoof);
+box(2.0,0.8,1.3, mat.metal, -2.5,BH+0.35,-2.5, yRoof, 0.1);
+// barra, cafetera, vitrina y carta
+box(7.5,1.1,0.9, mat.darkWood, 0.2,0.08,-4.6, ysla, 0.05);
+box(7.7,0.08,1.0, M(0xf4f1ea,{r:.3}), 0.2,1.18,-4.6, ysla, 0.02);
+box(1.1,0.65,0.6, mat.metal, -2.2,1.26,-4.7, ysla, 0.08);
+box(1.6,0.5,0.7, M(0xdff1f7,{r:.05,op:.5}), 2.2,1.26,-4.6, ysla, 0.04);
+for(let i=0;i<4;i++) box(0.25,0.12,0.25, M([0xd9a066,0xb5652f,0xf0d9a8,0x8a4f2a][i]), 1.75+i*0.3,1.3,-4.6, ysla, 0.05);
+sign(4.2,1.6, tex(840,320,(g,w,h)=>{ g.fillStyle='#24302a'; g.fillRect(0,0,w,h); g.fillStyle='#f6eedd'; g.font='italic 700 54px Georgia'; g.textAlign='center'; g.fillText('Casa Ysla',w/2,64); g.font='400 34px Georgia'; g.textAlign='left'; ['Café de especialidad','Tostadas y bollería','Zumos naturales','Para llevar'].forEach((t,i)=> g.fillText('· '+t, 60+(i%2)*400, 150+Math.floor(i/2)*90)); }), 0.2,2.7,-BD/2+0.31, 0, ysla, 0.45);
+box(2.6,0.08,0.35, mat.darkWood, -4.4,2.3,-5.6, ysla, 0.02);
+for(let i=0;i<5;i++) cyl(0.1,0.08,0.2, M([0xffffff,0xc8694a,0x3d6b4f][i%3]), -5.3+i*0.45,2.38,-5.55, ysla, 10);
+const yChair = M(0x3d6b4f,{r:.6});
+for(const x of [-2.6,-1.2,0.2,1.6,3.0]) { cyl(0.2,0.2,0.06, mat.darkWood, x,0.85,-3.7, ysla, 12); cyl(0.04,0.04,0.78, mat.darkMetal, x,0.08,-3.7, ysla, 6); }
+for(const [x,z] of [[-2.4,-1.2],[0.8,-1.2],[-2.4,2.0],[0.8,2.0],[3.9,0.4]]){
+  roundTable(x,z,ysla, M(0xf4f1ea,{r:.4}));
+  chair(x+0.85,z,ysla,yChair); chair(x-0.85,z,ysla,yChair);
+  cyl(0.008,0.008,1.0, mat.darkMetal, x,BH-1.0,z, ysla, 4);
+  const shade = new THREE.Mesh(new THREE.ConeGeometry(0.32,0.3,16,1,true), emis(0xffc879,0.6)); shade.position.set(x,BH-1.1,z); ysla.add(shade);
+}
+// barra con taburetes junto al ventanal del parque
+box(0.5,0.06,9.6, mat.darkWood, Y0+0.6,1.05,0, ysla, 0.02);
+for(let z=-4.2; z<=4.3; z+=1.2){ cyl(0.18,0.18,0.06, yChair, Y0+1.25,0.8,z, ysla, 12); cyl(0.03,0.03,0.72, mat.darkMetal, Y0+1.25,0.08,z, ysla, 6); }
+plant(5.3,-5.0,ysla); plant(5.3,4.6,ysla);
+person(-1,-5.3,0x3d6b4f,ysla,0.08); person(0.8,-0.3,0xc8694a,ysla,0.08); person(Y0+1.25,1.2,0x6b8e23,ysla,0.08);
+nl(0xffc98a, 2,3.2,-20, 30, 14, 8);
+// terraza entre el edificio y el parque
+const yTerr = new THREE.Group(); yTerr.position.set(Y0-2,0,0); ysla.add(yTerr);
+box(4,0.15,BD, mat.wood, 0,0,0, yTerr, 0.05);
+const umbMat = M(0xf5ecd9,{r:.8});
+for(const z of [-3.8,0,3.8]){
+  roundTable(0,z,yTerr,M(0xffffff,{r:.5}),0.15);
+  for(const [dx,dz] of [[0.9,0],[-0.9,0],[0,0.9],[0,-0.9]]) chair(dx,z+dz,yTerr,yChair,0.15);
+  cyl(0.04,0.04,2.4, mat.darkMetal, 0,1.0,z, yTerr, 6);
+  const u=new THREE.Mesh(new THREE.ConeGeometry(1.5,0.55,8), umbMat); u.position.set(0,3.3,z); u.castShadow=true; yTerr.add(u);
+}
+person(0.9,-2.9,0xc8694a,yTerr,0.15); person(-0.9,1.0,0x8e44ad,yTerr,0.15);
+
+// ---------- Moeve x Carrefour Express: blanco con franja moeve, ventanilla 24 h hacia los surtidores
+const cf = zone('cf', 17, -20);
+const CW = 18, C0 = -CW/2;
+const cfWall = M(0xf1efea,{r:.8});
+const tileTex = tex(256,256,(g)=>{ g.fillStyle='#e9e6e0'; g.fillRect(0,0,256,256); g.strokeStyle='#cfcac2'; g.lineWidth=3; for(let i=0;i<=256;i+=64){ g.beginPath(); g.moveTo(i,0); g.lineTo(i,256); g.stroke(); g.beginPath(); g.moveTo(0,i); g.lineTo(256,i); g.stroke(); } });
+tileTex.wrapS = tileTex.wrapT = THREE.RepeatWrapping; tileTex.repeat.set(9,6);
+sbox(CW,0.08,BD-0.4, new THREE.MeshStandardMaterial({map:tileTex, roughness:.5}), 0,0,0, cf);
+sbox(0.16,0.1,BD-0.4, M(0x2d3036,{r:.4,m:.5}), C0,0,0, cf);          // la línea de suelo que separa los dos espacios
+box(CW,BH,0.3, cfWall, 0,0,-BD/2+0.15, cf, 0.06);
+box(0.3,BH,BD, cfWall, CW/2-0.15,0,0, cf, 0.06);
+const GX1 = 4, gw = GX1-C0, gc = (C0+GX1)/2;
+box(gw,0.3,0.3, mat.teal, gc,0,FZ, cf, 0.05);
+box(gw,3.1,0.08, mat.glass, gc,0.3,FZ, cf, 0.02);
+box(CW,1.0,0.3, cfWall, 0,3.4,FZ, cf, 0.06);
+box(CW+0.1,0.3,0.34, mat.teal, 0,4.05,FZ+0.02, cf, 0.04);
+for(const x of [-8.9,-7.8,-6.2,-3.1,0.4,3.9]) box(0.1,3.1,0.14, mat.darkMetal, x,0.3,FZ, cf, 0.02);
+box(0.45,BH,0.45, mat.navy, C0,0,FZ+0.05, cf, 0.06);                  // pilar que marca el cambio de fachada
+box(1.5,0.03,1.0, M(0x2d3036,{r:.9}), -7,0,FZ+0.8, cf, 0.01);
+const mxcTex = tex(2200,170,(g,w,h)=>{ g.fillStyle='#ffffff'; g.fillRect(0,0,w,h); g.textBaseline='middle';
+  const parts = [['moeve','#00a19a','800 118px Helvetica'],['  ×  ','#8a8f96','400 90px Helvetica'],['Carrefour','#1f4fa3','800 112px Helvetica'],[' express','#e2231a','700 100px Helvetica']];
+  let tw = 0; parts.forEach(([t,,f])=>{ g.font=f; tw += g.measureText(t).width; });
+  let x = (w-tw)/2; parts.forEach(([t,c,f])=>{ g.font=f; g.fillStyle=c; g.fillText(t,x,h/2+4); x += g.measureText(t).width; }); });
+sign(10.5,0.8, mxcTex, gc,3.78,FZ+0.22, 0, cf, 0.45);
+sign(8,0.62, mxcTex, CW/2+0.04,3.8,0, Math.PI/2, cf, 0.45);
+// ventanilla 24 h en la fachada, de cara a los surtidores
+const v24 = new THREE.Group(); v24.userData.zone = 'v24'; cf.add(v24); ZONES.v24 = v24;
+const hx0 = 4.9, hx1 = 7.3, hy0 = 0.95, hy1 = 2.25, hc = (hx0+hx1)/2, hw = hx1-hx0, TOP = 3.4;
+box(hx0-GX1,TOP,0.3, cfWall, (GX1+hx0)/2,0,FZ, v24, 0.04);
+box(CW/2-hx1,TOP,0.3, cfWall, (hx1+CW/2)/2,0,FZ, v24, 0.04);
+box(hw,hy0,0.3, cfWall, hc,0,FZ, v24, 0.02);
+box(hw,TOP-hy1,0.3, cfWall, hc,hy1,FZ, v24, 0.02);
+box(hw,hy1-hy0,0.06, M(0xbfe3f2,{r:.05,op:.35}), hc,hy0,FZ, v24, 0.01);
+box(hw+0.2,0.08,0.08, M(0x1f4fa3), hc,hy1,FZ+0.05, v24, 0.02);
+box(hw+0.4,0.08,0.7, mat.metal, hc,hy0,FZ+0.45, v24, 0.02);
+const awn = box(hw+1.0,0.1,1.3, M(0x1f4fa3,{r:.6}), hc,2.75,FZ+0.7, v24, 0.03); awn.rotation.x = 0.25;
+sign(2.2,0.75, tex(600,205,(g,w,h)=>{ g.fillStyle='#1f4fa3'; g.fillRect(0,0,w,h); g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle'; g.font='800 112px Helvetica'; g.fillText('24 h',w/2,h*0.42); g.font='600 38px Helvetica'; g.fillText('VENTANILLA',w/2,h*0.83); }), hc,3.75,FZ+0.24, 0, v24, 0.7);
+box(0.2,0.3,0.12, mat.darkMetal, hx1+0.35,1.3,FZ+0.2, v24, 0.03);
+box(0.08,0.08,0.04, emis(0x00e5d4,1.2), hx1+0.35,1.48,FZ+0.27, v24, 0.01);
+box(hw,1.0,1.0, M(0xd9d4cc), hc,0.08,FZ-0.8, v24, 0.04);
+person(hc,FZ-1.6,0x1f4fa3,v24,0.08);
+person(hc+0.2,FZ+1.3,0x6b8e23,v24,0.0);
+const cRoof = new THREE.Group(); cf.add(cRoof);
+sbox(CW+0.2,0.35,BD+0.4, mat.roof, 0.1,BH,0, cRoof);
+sbox(CW+0.2,0.45,0.25, mat.teal, 0.1,BH+0.35,BD/2+0.08, cRoof);
+box(2.2,0.9,1.4, mat.metal, -3,BH+0.35,-2.5, cRoof, 0.1); box(1.6,0.7,1.2, mat.metal, 3.5,BH+0.35,-3, cRoof, 0.1);
+// neveras al fondo
+const fridgeTex = tex(1024,256,(g,w,h)=>{ g.fillStyle='#dfeef5'; g.fillRect(0,0,w,h); const cols=['#e2231a','#1f4fa3','#f3c13a','#4caf50','#ff8a3d','#ffffff','#7b5ea7'];
+  for(let r=0;r<4;r++) for(let i=0;i<40;i++){ g.fillStyle=cols[(i*3+r)%cols.length]; g.fillRect(8+i*25,12+r*60,16,46); }
+  g.strokeStyle='#9aa7ae'; g.lineWidth=6; for(let x=0;x<=w;x+=128){ g.beginPath(); g.moveTo(x,0); g.lineTo(x,h); g.stroke(); } });
+box(13,2.5,0.8, M(0xffffff,{r:.4}), -1.5,0.08,-5.25, cf, 0.05);
+sign(12.6,2.1, fridgeTex, -1.5,1.35,-4.84, 0, cf, 0.6);
+// pasillos
+const prodTex = tex(512,256,(g,w,h)=>{ g.fillStyle='#d9d2c6'; g.fillRect(0,0,w,h); const cols=['#e2231a','#1f4fa3','#f3c13a','#4caf50','#ff8a3d','#7b5ea7','#ffffff','#8d6e63'];
+  for(let r=0;r<4;r++){ g.fillStyle='#a8a196'; g.fillRect(0,r*64+58,w,6); for(let i=0;i<24;i++){ g.fillStyle=cols[(i*5+r*3)%cols.length]; const hh=30+((i*7+r)%3)*8; g.fillRect(4+i*21,r*64+58-hh,16,hh); } } });
+const prodMat = new THREE.MeshStandardMaterial({map:prodTex, roughness:.7});
+const shelfTop = M(0xcfc9be,{r:.7}), shelfEnd = M(0x1f4fa3,{r:.6});
+for(const x of [-5.5,-3,-0.5,2]) sbox(1.0,1.9,5.2, [prodMat,prodMat,shelfTop,shelfTop,shelfEnd,shelfEnd], x,0.08,-0.6, cf);
+// caja junto a la puerta, frutería
+box(2.6,0.95,0.8, M(0x1f4fa3,{r:.5}), -4.4,0.08,3.4, cf, 0.06);
+box(2.7,0.06,0.9, M(0xf4f4f4,{r:.4}), -4.4,1.03,3.4, cf, 0.02);
+box(0.5,0.35,0.4, mat.darkMetal, -5.0,1.09,3.4, cf, 0.04);
+person(-4.4,2.5,0xe2231a,cf,0.08);
+box(2.2,0.7,1.3, mat.wood, 5.8,0.08,-1.4, cf, 0.06);
+const fruitCols = [0xe53935,0xfbc02d,0x7cb342,0xff9800];
+for(let i=0;i<4;i++) for(let j=0;j<3;j++){ const f=new THREE.Mesh(new THREE.SphereGeometry(0.13,10,8), M(fruitCols[i])); f.position.set(5.0+i*0.55,0.92,-1.8+j*0.35); cf.add(f); }
+person(-1.8,2.6,0x8e44ad,cf,0.08); person(0.8,-3.6,0x3b5998,cf,0.08);
+nl(0xf2f6ff, 17,3.4,-20, 30, 14, 8);
+plant(-3,-11.2,scene,0); plant(26.4,-11.2,scene,0);
+
+// ZONA · Taquillas «Pide y recoge», junto a la puerta de la tienda
+const lock = zone('lock', 13.2, -13.5);
+box(3.6,2.5,0.8, mat.navy, 0,0,0, lock, 0.1);
+sign(3.3,2.2, tex(660,440,(g)=>{ g.fillStyle='#1c2a4a'; g.fillRect(0,0,660,440); for(let r=0;r<3;r++) for(let c=0;c<4;c++){ const x=14+c*130, y=14+r*138; g.fillStyle=(r*4+c)%5===2?'#00a19a':'#2b3d63'; g.fillRect(x,y,118,124); g.fillStyle='#9fb3c8'; g.fillRect(x+96,y+56,8,14);} g.fillStyle='#0f1a2a'; g.fillRect(540,14,106,412); g.fillStyle='#00d1c4'; g.fillRect(556,40,74,110); g.fillStyle='#fff'; g.font='600 22px Helvetica'; g.textAlign='center'; g.fillText('PIN',593,190); }), 0,1.25,0.41, 0, lock, 0.5);
+box(3.8,0.35,1.0, mat.teal, 0,2.5,0.05, lock, 0.08);
+sign(3.4,0.3, textTex('PIDE Y RECOGE',{w:1024,h:100,bg:'#00a19a',fg:'#fff',font:'700 70px Helvetica'}), 0,2.67,0.56, 0, lock, 0.6);
+
+// =====================================================================
+// ZONA · Parque infantil (entre el lavado y la terraza de Casa Ysla)
+// =====================================================================
+const park = zone('park', -14, -19.5);
+const PY = 0.12;
+box(12,PY,14, mat.grass, 0,0,0, park, 0.05);
+sbox(3.2,0.04,3.2, mat.sand, -2.6,PY,3.5, park);
+for(const [w,d,x,z] of [[3.4,0.2,-2.6,1.8],[3.4,0.2,-2.6,5.2],[0.2,3.4,-4.3,3.5],[0.2,3.4,-0.9,3.5]]) box(w,0.2,d, mat.wood, x,PY,z, park, 0.04);
+const fenceMat = M(0xffffff,{r:.6});
+function fenceLine(x1,z1,x2,z2){ const len=Math.hypot(x2-x1,z2-z1), n=Math.max(1,Math.floor(len/0.8)); const ang=Math.atan2(x2-x1,z2-z1);
+  for(const y of [0.75,0.35]){ const r=box(0.08,0.08,len, fenceMat, (x1+x2)/2,PY+y,(z1+z2)/2, park, 0.02); r.rotation.y=ang; }
+  for(let i=0;i<=n;i++){ const t=i/n; box(0.1,0.95,0.1, fenceMat, x1+(x2-x1)*t,PY,z1+(z2-z1)*t, park, 0.03); } }
+// valla cerrada hacia el lavado; puerta hacia la terraza de Casa Ysla y otra hacia la acera
+fenceLine(-5.9,-6.9,-5.9,6.9); fenceLine(-5.9,-6.9,5.9,-6.9); fenceLine(-5.9,6.9,-1,6.9); fenceLine(1.2,6.9,5.9,6.9); fenceLine(5.9,-6.9,5.9,-1.5); fenceLine(5.9,1.5,5.9,6.9);
+const tw = new THREE.Group(); tw.position.set(-2.6,PY,-3.5); park.add(tw);
+for(const [x,z] of [[-0.9,-0.9],[0.9,-0.9],[-0.9,0.9],[0.9,0.9]]) box(0.18,2.9,0.18, M(C.blue), x,0,z, tw, 0.04);
+box(2.1,0.2,2.1, mat.wood, 0,1.6,0, tw, 0.05);
+const roofP = new THREE.Mesh(new THREE.ConeGeometry(1.7,1.1,4), M(C.red,{r:.5})); roofP.rotation.y=Math.PI/4; roofP.position.set(0,3.45,0); roofP.castShadow=true; tw.add(roofP);
+const slide = box(1.0,0.12,3.6, M(C.yellow,{r:.35}), 0,0,0, tw, 0.05); slide.position.set(0,0.95,2.55); slide.rotation.x = 0.46;
+for(let i=0;i<5;i++) box(1.1,0.07,0.12, M(C.blue), 0,0.3+i*0.32,-1.15, tw, 0.02);
+const sw = new THREE.Group(); sw.position.set(2.4,PY,-2); park.add(sw);
+for(const z of [-1.8,1.8]) for(const dx of [-0.7,0.7]){ const p=box(0.14,2.9,0.14, M(C.red), dx*0.55,0,z, sw, 0.04); p.rotation.z = dx>0?-0.22:0.22; }
+box(0.16,0.16,3.9, M(C.red), 0,2.75,0, sw, 0.05);
+const seats=[];
+for(const z of [-0.8,0.8]){ const s=new THREE.Group(); s.position.set(0,2.75,z); sw.add(s);
+  for(const dz of [-0.22,0.22]){ const r=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,2.1,4), mat.darkMetal); r.position.set(0,-1.05,dz); s.add(r); }
+  box(0.45,0.08,0.6, M(C.yellow), 0,-2.15,0, s, 0.03); seats.push(s); }
+const ss = new THREE.Group(); ss.position.set(2.4,PY,4); park.add(ss);
+box(0.4,0.45,0.4, M(C.blue), 0,0,0, ss, 0.08);
+const plank = box(3.2,0.12,0.36, M(C.yellow), 0,0.45,0, ss, 0.05);
+box(2.0,0.12,0.6, mat.wood, -3.9,PY+0.5,-5.8, park, 0.04); box(2.0,0.6,0.1, mat.wood, -3.9,PY+0.62,-6.1, park, 0.04);
+tree(4.6,-5.8,1,park,PY); tree(-4.8,5.6,0.8,park,PY); tree(4.8,5.6,0.7,park,PY);
+person(-3.6,-4.8,0xe0483e,park,PY); person(4.2,1.2,0xf3c13a,park,PY);
+const kids=[person(-2.6,3.8,0x3b7dd8,park,PY), person(1,-3,0xe0483e,park,PY), person(3.2,-1.6,0x6b8e23,park,PY)]; kids.forEach(k=>k.scale.setScalar(0.62));
+
+// =====================================================================
+// ZONA · Tres túneles de lavado (se entra desde el carril lateral y se sale al pasillo central)
+// =====================================================================
+const wash = zone('wash', -30.3, -18.5);
 const brushes = [], topBrushes = [];
 const brushA = M(0x2f8fe0,{r:.95}), brushB = M(0x67c3ff,{r:.95});
 const padLine = decal({color:0x8d969e});
-function tunnel(cx, n, carColor){
-  const t = new THREE.Group(); t.position.set(cx,0,0); wash.add(t);
+function tunnel(cz, n, carColor){
+  const t = new THREE.Group(); t.position.set(0,0,cz); t.rotation.y = Math.PI/2; wash.add(t);
   sbox(5.8,0.03,12.4, M(0xb9c4cc,{r:.6}), 0,0.04,0, t);
   for(let z=-5;z<=5;z+=2.5) mark(4.6,0.12, 0,z, padLine, t, 0.07);
   box(0.35,4.4,10.4, mat.white, -2.75,0.07,0, t, 0.08);
@@ -530,11 +560,11 @@ function tunnel(cx, n, carColor){
   sign(4.4,1.0, textTex('LAVADO '+n,{w:1024,h:230,bg:'#00a19a',fg:'#fff',font:'800 130px Helvetica'}), 0,5.0,5.47, 0, t, 0.7);
   box(0.6,1.4,0.5, mat.navy, -2.0,0.07,-6.6, t, 0.08); box(0.4,0.3,0.06, emis(0x00d1c4,1), -2.0,1.0,-6.33, t, 0.02);
 }
-tunnel(-6,1,0x2b8a5a); tunnel(0,2,null); tunnel(6,3,0xd9d0c0);
-nl(0x9fd6ff, 22,3.5,-2, 45, 20);
+tunnel(-5.9,1,0x2b8a5a); tunnel(0,2,null); tunnel(5.9,3,0xd9d0c0);
+nl(0x9fd6ff, -30,3.5,-18.5, 45, 20);
 
-// ZONA · Lavado a mano
-const hand = zone('hand', 34.6, -2);
+// ZONA · Lavado a mano (boxes abiertos al pasillo central)
+const hand = zone('hand', 34.6, -15); hand.rotation.y = Math.PI/2;
 sbox(6.2,0.03,12.6, M(0xc5cdd3,{r:.6}), 0,0.04,0, hand);
 const bayLine = decal({color:0xf2c94c});
 for(const z of [-2,2]) mark(5.6,0.14, 0,z, bayLine, hand, 0.07);
@@ -542,8 +572,8 @@ for(const x of [-2.9,2.9]) for(const z of [-6,-2,2,6]) box(0.2,3.4,0.2, mat.dark
 box(6.6,0.25,12.8, mat.white, 0,3.45,0, hand, 0.08);
 box(6.7,0.2,12.9, mat.teal, 0,3.7,0, hand, 0.06);
 solarArray(hand,-3.0,3.0,-6.2,5.6,3.9);
-box(5.0,0.95,0.1, mat.darkMetal, 0,3.9,6.1, hand, 0.02);
-sign(4.8,0.8, textTex('LAVADO A MANO',{w:1024,h:170,bg:'#1c2a4a',fg:'#ffffff',font:'800 100px Helvetica'}), 0,4.37,6.17, 0, hand, 0.6);
+box(0.1,0.95,5.0, mat.darkMetal, -3.35,3.9,0, hand, 0.02);
+sign(4.8,0.8, textTex('LAVADO A MANO',{w:1024,h:170,bg:'#1c2a4a',fg:'#ffffff',font:'800 100px Helvetica'}), -3.42,4.37,0, -Math.PI/2, hand, 0.6);
 const handCars = [0x1c2a4a, 0xc9452c, 0xf0f0f0];
 [-4,0,4].forEach((z,i)=>{
   car(handCars[i], 0.2, z, Math.PI/2, hand, 0.07);
@@ -557,41 +587,42 @@ person(2.6,-5.6,0x00a19a,hand,0.07);
 // =====================================================================
 // Ambiente
 // =====================================================================
-[[-36.4,-23,1],[-36.4,-17,0.9],[-36.4,-11.5,0.85],[-19.6,-24.2,0.8],[-4,-24,0.85],[10.4,-24.4,0.8],[10.4,-13,0.7],[36.6,10,0.8],[-36.6,6,0.75]].forEach(a=>tree(...a));
-lamp(-37,16.2); lamp(-18,16.2); lamp(13,16.2); lamp(36.4,16.2);
+[[-6,-27,0.7],[29.5,-25,0.9],[34,-26,0.8],[38.6,-25,0.85],[39.6,7,0.8],[-1,4,0.6],[-38.8,-26.6,0.7]].forEach(a=>tree(...a));
+lamp(-24,16.2); lamp(-4,16.2); lamp(12,16.2); lamp(30,16.2);
 const roadCars = [
   {g:car(0x2c5aa0,-30,20.2,Math.PI/2,scene,0.03), dir:1, speed:6},
   {g:car(0xf2f2f2,15,23.6,-Math.PI/2,scene,0.03), dir:-1, speed:5},
   {g:car(0x333438,-8,23.6,-Math.PI/2,scene,0.03), dir:-1, speed:5}
 ];
-nl(0xffd59a, -11.5,4,-18, 30, 16);
+nl(0xffd59a, -14,4,-19.5, 30, 16);
 
 // =====================================================================
 // Fichas de cada zona
 // =====================================================================
+const bothRoofs = [yRoof, cRoof];
 const INFO = {
-  surt:{n:'Surtidores Moeve', p:[-2,7,9], t:[-2,1,9], z:3.0,
-    d:'Cuatro surtidores bajo la marquesina, con diésel renovable además del convencional.', l:['Pago desde el móvil, sin pasar por caja','Tótem de precios en la entrada','Placas solares sobre la marquesina'], a:'Surtidor 3 listo. ¿Pago con gow?', b:'Pagar'},
-  ev:{n:'Supercargadores', p:[-22,5.6,-4.4], t:[-22,1,-4.4], z:2.4,
-    d:'Diez puntos de carga ultrarrápida bajo una pérgola de placas solares, justo delante de la terraza y del parque.', l:['Mientras carga, café en la terraza','Los niños juegan a la vista'], a:'Punto 4 libre. Llegas en 4 min', b:'Reservar punto'},
-  ysla:{n:'Casa Ysla', p:[-27.5,6,-19.5], t:[-27.5,1,-17.5], z:3.2, roof:yRoof, dir:[0.8,1.5,1],
-    d:'Cafetería con terraza y ventanales que dan al parque. La barra de la ventana mira a los columpios.', l:['Barra, vitrina y carta','5 mesas dentro y 3 en la terraza','Barra con taburetes junto al ventanal','Placas solares en el tejado'], a:'Café + tostada para recoger a las 10:15', b:'Pedir'},
-  park:{n:'Parque infantil', p:[-11.5,4.5,-18], t:[-11.5,1,-18], z:3.2,
-    d:'Zona vallada con tobogán, columpios, balancín y arenero, pegada a los ventanales de Casa Ysla.', l:['Puerta directa a la cafetería','Banco para los padres'], a:'Parada en familia: café, parque y carga', b:'Ver ruta'},
-  cf:{n:'Carrefour Express', p:[3,6.2,-19.5], t:[3,1,-18.5], z:3.2, roof:cRoof, dir:[0.8,1.5,1],
-    d:'Tienda de proximidad con neveras, tres pasillos, frutería y caja.', l:['Lo que pides en la app te espera en las taquillas','Ventanilla 24 h en el lateral','Placas solares en el tejado'], a:'Tu pedido estará en 10 min. ¿Te lo reservo?', b:'Reservar'},
-  v24:{n:'Ventanilla 24 h', p:[9.6,4.4,-19.9], t:[8.6,1.5,-19.6], z:5.5,
-    d:'De noche la tienda cierra, pero se sigue atendiendo desde esta ventanilla que da al aparcamiento.', l:['Timbre y repisa exterior','A dos pasos de las plazas PMR'], a:'Pedido listo en la ventanilla · código 3150', b:'Ver pedido'},
-  lock:{n:'Pide y recoge', p:[6.4,4.2,-12.4], t:[6.4,1.2,-12.4], z:5,
-    d:'Taquillas abiertas las 24 horas. Recoges con el código de la app sin hacer cola.', l:[], a:'Taquilla 7 · código 4821', b:'Abrir'},
-  parking:{n:'Aparcamiento', p:[24.5,3,-17.5], t:[24.5,0,-17.5], z:2.6,
-    d:'19 plazas. Las 2 reservadas a personas con movilidad reducida son las más cercanas a la tienda y a la ventanilla 24 h.', l:['Plazas PMR de 3,6 m de ancho','Señal vertical en cada plaza PMR','Pérgolas solares: sombra para el coche y energía para la estación'], a:'Plaza PMR libre junto a la entrada', b:'Cómo llegar'},
-  wash:{n:'Túneles de lavado', p:[22,6.6,-2], t:[22,1,-2], z:2.8,
-    d:'Tres túneles automáticos que salen directos hacia la salida de la estación.', l:['Reserva de hora en la app','Aviso cuando te toca entrar','Placas solares en la cubierta: la energía del lavado sale del techo'], a:'Túnel 2 libre a las 10:40. ¿Te lo reservo?', b:'Reservar'},
-  hand:{n:'Lavado a mano', p:[34.6,5.4,-2], t:[34.6,1,-2], z:3.6,
+  surt:{n:'Surtidores Moeve', p:[15,7,3], t:[15,1,3], z:2.6,
+    d:'Seis surtidores en dos islas, justo delante de la tienda. Se entra por un lado y se sale por el otro, sin maniobras.', l:['Pago desde el móvil, sin pasar por caja','Diésel renovable además del convencional','La ventanilla 24 h queda enfrente'], a:'Surtidor 3 listo. ¿Pago con gow?', b:'Pagar'},
+  ev:{n:'Supercargadores', p:[-28,5.8,3], t:[-28,1,3], z:2.6,
+    d:'Diez puntos de carga ultrarrápida en dos filas, bajo una pérgola de placas solares, enfrente del parque.', l:['Mientras carga, café en Casa Ysla','Los niños juegan al otro lado del pasillo'], a:'Punto 4 libre. Llegas en 4 min', b:'Reservar punto'},
+  ysla:{n:'Casa Ysla', p:[2,6.5,-20], t:[1,1,-19], z:3.0, roof:bothRoofs, dir:[-0.5,1.6,1],
+    d:'Cafetería en el mismo edificio que la tienda. Los ventanales y la terraza dan al parque.', l:['Solo una línea en el suelo la separa de Moeve x Carrefour Express','Barra, vitrina y carta','5 mesas dentro, barra junto al ventanal y 3 mesas en la terraza'], a:'Café + tostada para recoger a las 10:15', b:'Pedir'},
+  park:{n:'Parque infantil', p:[-14,4.5,-19.5], t:[-14,1,-19.5], z:3.2,
+    d:'Zona vallada con tobogán, columpios, balancín y arenero, al lado de la terraza de Casa Ysla.', l:['Puerta directa a la terraza','Banco para los padres'], a:'Parada en familia: café, parque y carga', b:'Ver ruta'},
+  cf:{n:'Moeve x Carrefour Express', p:[17,6.5,-20], t:[17,1,-19], z:2.8, roof:bothRoofs, dir:[0.8,1.5,1],
+    d:'La tienda de la estación: aquí se paga el combustible y se hace la compra. Comparte edificio con Casa Ysla.', l:['Neveras, cuatro pasillos, frutería y caja','Taquillas «Pide y recoge» junto a la puerta','Ventanilla 24 h mirando a los surtidores'], a:'Tu pedido estará en 10 min. ¿Te lo reservo?', b:'Reservar'},
+  v24:{n:'Ventanilla 24 h', p:[23.1,4.6,-13.6], t:[23.1,1.5,-14], z:5.5,
+    d:'De noche la tienda cierra y se atiende desde esta ventanilla, de cara a los surtidores. Repostas y pagas, o compras algo, sin entrar.', l:['Timbre y repisa exterior','Se ve desde todas las islas de repostaje'], a:'Pedido listo en la ventanilla · código 3150', b:'Ver pedido'},
+  lock:{n:'Pide y recoge', p:[13.2,4.2,-13.5], t:[13.2,1.2,-13.5], z:5,
+    d:'Taquillas junto a la puerta de la tienda, abiertas las 24 horas. Recoges con el código de la app sin hacer cola.', l:[], a:'Taquilla 7 · código 4821', b:'Abrir'},
+  parking:{n:'Aparcamiento', p:[-12.4,4.4,1], t:[-12.4,0,1], z:2.8,
+    d:'Once plazas en dos filas. Las 2 reservadas a personas con movilidad reducida dan al pasillo y son las más cercanas al edificio.', l:['Plazas PMR de 3,6 m de ancho','Señal vertical en cada plaza PMR','Pérgola solar: sombra para el coche y energía para la estación'], a:'Plaza PMR libre junto a la entrada', b:'Cómo llegar'},
+  wash:{n:'Túneles de lavado', p:[-30.3,6.6,-18.5], t:[-30.3,1,-18.5], z:2.6,
+    d:'Tres túneles automáticos. Se entra por el carril lateral y se sale al pasillo central, sin cruzarse con quien reposta.', l:['Reserva de hora en la app','Aviso cuando te toca entrar','Placas solares en la cubierta: la energía del lavado sale del techo'], a:'Túnel 2 libre a las 10:40. ¿Te lo reservo?', b:'Reservar'},
+  hand:{n:'Lavado a mano', p:[34.6,5.4,-15], t:[34.6,1,-15], z:3.4,
     d:'Tres boxes cubiertos donde el personal lava el coche a mano, para quien quiere un cuidado más fino.', l:['Interior y exterior','Puedes dejar el coche mientras tomas algo','Cubierta con placas solares'], a:'Lavado completo a mano · 35 min', b:'Reservar'}
 };
-document.getElementById('solar').textContent = '☀ Unas ' + Math.round((solarCount.n + 26*2*3)/10)*10 + ' placas solares en cubiertas y pérgolas';
+document.getElementById('solar').textContent = '☀ Unas ' + Math.round(solarCount.n/10)*10 + ' placas solares en el lavado, el aparcamiento y los cargadores';
 const labels = document.getElementById('labels');
 const card = document.getElementById('card');
 Object.entries(INFO).forEach(([id,s])=>{
@@ -612,7 +643,8 @@ function flyTo(t, zoom, dir=DIR, off=0){
   const toT = new THREE.Vector3(...t);
   anim = {t0:performance.now(), fromT:controls.target.clone(), toT, fromP:camera.position.clone(), toP:toT.clone().addScaledVector(dir.clone().normalize(), DIST), fromZ:camera.zoom, toZ:zoom, fromO:viewOff, toO:off};
 }
-function setRoofs(){ Object.values(INFO).forEach(s=>{ if(s.roof) s.roof.visible = true; }); if(current && INFO[current].roof) INFO[current].roof.visible = false; }
+const roofsOf = (s)=> [].concat(s.roof || []);
+function setRoofs(){ Object.values(INFO).forEach(s=> roofsOf(s).forEach(r=> r.visible = true)); if(current) roofsOf(INFO[current]).forEach(r=> r.visible = false); }
 function focus(id){
   const s = INFO[id]; current = id;
   flyTo(s.t, s.z, s.dir ? new THREE.Vector3(...s.dir) : DIR, innerWidth > 700 ? 170 : 0);
