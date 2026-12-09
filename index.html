@@ -227,7 +227,7 @@ box(0.3,0.18,24, mat.white, -11.15,0,-32, scene, 0.04);
 box(0.3,0.18,24, mat.white, 31.15,0,-32, scene, 0.04);
 const arrowTex = tex(128,256,(g)=>{ g.fillStyle='#fff'; g.fillRect(52,90,24,150); g.beginPath(); g.moveTo(14,100); g.lineTo(64,10); g.lineTo(114,100); g.closePath(); g.fill(); });
 const arrowMat = decal({map:arrowTex, transparent:true});
-mark(1.2,2.4, 29.5,13.5, arrowMat);                                 // entrada
+mark(1.2,2.4, 28.4,13.5, arrowMat);                                 // entrada
 mark(1.2,2.4, 18,13, arrowMat, scene, 0.04, Math.PI/2);             // carril delantero (hacia la izquierda)
 mark(1.2,2.4, -4,13, arrowMat, scene, 0.04, Math.PI/2);
 mark(1.2,2.4, 29,-6, arrowMat);                                     // bajada al pasillo central
@@ -241,7 +241,7 @@ mark(1.2,2.4, -3,-4, arrowMat, scene, 0.04, Math.PI);
 mark(1.2,2.4, -25,13.5, arrowMat, scene, 0.04, Math.PI);            // salida
 // rótulos pintados en el suelo
 function floorText(t, color){ return decal({map: tex(512,128,(g,w,h)=>{ g.clearRect(0,0,w,h); g.fillStyle=color; g.font='800 92px Helvetica'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(t,w/2,h/2+4); }), transparent:true}); }
-mark(5,1.25, 29.5,10.2, floorText('ENTRADA','#ffffff'));
+mark(4,1.0, 28.4,10.4, floorText('ENTRADA','#ffffff'));
 mark(5,1.25, -25,10.4, floorText('SALIDA','#ffffff'), scene, 0.04, Math.PI);
 // señales redondas: prohibido entrar en la salida, sentido obligatorio en la entrada
 const noEntry = tex(256,256,(g)=>{ g.fillStyle='#fff'; g.beginPath(); g.arc(128,128,124,0,Math.PI*2); g.fill(); g.fillStyle='#d93a2b'; g.beginPath(); g.arc(128,128,116,0,Math.PI*2); g.fill(); g.fillStyle='#fff'; g.fillRect(40,106,176,44); });
@@ -586,24 +586,44 @@ function tunnel(cz, n, carColor){
 tunnel(-2.95,1,0x2b8a5a); tunnel(2.95,2,null);
 nl(0x9fd6ff, -22.8,3.5,-34, 45, 20);
 
-// ZONA · Dos boxes de lavado a mano, al lado de los túneles
-const hand = zone('hand', -21, -22.5); hand.rotation.y = Math.PI;
-sbox(6.2,0.03,8.6, M(0xc5cdd3,{r:.6}), 0,0.04,0, hand);
+// ZONA · Dos boxes de lavado a presión (hidrolimpiadora con manguera), igual de largos que los túneles
+const hand = zone('hand', -22.8, -22.5); hand.rotation.y = Math.PI;
+sbox(12.4,0.03,8.6, M(0xc5cdd3,{r:.6}), 0,0.04,0, hand);
 const bayLine = decal({color:0xf2c94c});
-mark(5.6,0.14, 0,0, bayLine, hand, 0.07);
-for(const x of [-2.9,2.9]) for(const z of [-4,0,4]) box(0.2,3.4,0.2, mat.darkMetal, x,0.07,z, hand, 0.04);
-box(6.6,0.25,8.8, mat.white, 0,3.45,0, hand, 0.08);
-box(6.7,0.2,8.9, mat.teal, 0,3.7,0, hand, 0.06);
-solarArray(hand,-3.0,3.0,-4.2,4.0,3.9);
-box(0.1,0.95,5.0, mat.darkMetal, -3.35,3.9,0, hand, 0.02);
-sign(4.8,0.8, textTex('LAVADO A MANO',{w:1024,h:170,bg:'#1c2a4a',fg:'#ffffff',font:'800 100px Helvetica'}), -3.42,4.37,0, -Math.PI/2, hand, 0.6);
+mark(12,0.14, 0,0, bayLine, hand, 0.07);
+for(const x of [-6,0,6]) for(const z of [-4,0,4]) box(0.2,3.4,0.2, mat.darkMetal, x,0.07,z, hand, 0.04);
+const handRoof = new THREE.Group(); hand.add(handRoof);
+box(12.8,0.25,8.8, mat.white, 0,3.45,0, handRoof, 0.08);
+box(12.9,0.2,8.9, mat.teal, 0,3.7,0, handRoof, 0.06);
+solarArray(handRoof,-6.1,6.1,-4.2,4.0,3.9);
+box(0.1,0.95,5.0, mat.darkMetal, -6.45,3.9,0, handRoof, 0.02);
+sign(4.8,0.8, textTex('LAVADO A MANO',{w:1024,h:170,bg:'#1c2a4a',fg:'#ffffff',font:'800 100px Helvetica'}), -6.52,4.37,0, -Math.PI/2, handRoof, 0.6);
 const handCars = [0x1c2a4a, 0xc9452c];
+const hoseMat = M(0x1d1d20,{r:.6}), washerMat = M(0xf3c13a,{r:.45}), sprayMat = M(0xdff4ff,{r:.2,op:.45});
 [-2,2].forEach((z,i)=>{
+  const sd = z<0 ? -1 : 1;                       // lado libre del box
   car(handCars[i], 0.2, z, Math.PI/2, hand, 0.07);
-  person(-1.8, z+1.0, 0x00a19a, hand, 0.07);
-  cyl(0.22,0.18,0.35, M(0x2f6fd0), -2.2, 0.07, z+0.4, hand, 12);
-  const foam = new THREE.Mesh(new THREE.IcosahedronGeometry(0.35,1), M(0xffffff,{r:1})); foam.position.set(0.2,1.5,z-0.6); foam.scale.set(1.6,0.4,1.2); hand.add(foam);
-  box(0.3,0.5,0.3, M(0xffd33d), 2.75,1.4,z+1.4, hand, 0.05);
+  // hidrolimpiadora: cuerpo, asa, ruedas y enrollador
+  const mx = 2.6, mz = z+sd*1.5;
+  box(0.75,0.75,0.55, washerMat, mx,0.2,mz, hand, 0.1);
+  box(0.8,0.12,0.6, mat.darkMetal, mx,0.95,mz, hand, 0.04);
+  cyl(0.03,0.03,0.7, mat.darkMetal, mx+0.35,0.95,mz, hand, 6);
+  box(0.06,0.06,0.5, mat.darkMetal, mx+0.35,1.62,mz, hand, 0.02);
+  for(const dz of [-0.3,0.3]){ const w=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.17,0.08,14), mat.tire); w.rotation.x=Math.PI/2; w.position.set(mx+0.2,0.24,mz+dz); hand.add(w); }
+  const reel=new THREE.Mesh(new THREE.TorusGeometry(0.2,0.05,8,18), hoseMat); reel.position.set(mx-0.2,0.7,mz+sd*0.3); hand.add(reel);
+  box(0.08,0.08,0.08, emis(0x00e5d4,1.2), mx-0.15,0.98,mz-sd*0.28, hand, 0.01);
+  // operario con la lanza apuntando al coche y la manguera hasta la máquina
+  const px = -0.8, pz = z+sd*1.55;
+  person(px, pz, 0x00a19a, hand, 0.07);
+  const hand0 = new THREE.Vector3(px+0.1,1.05,pz-sd*0.2), tip = new THREE.Vector3(px-0.3,0.95,pz-sd*0.75);
+  const lance = new THREE.Mesh(new THREE.CylinderGeometry(0.025,0.025,hand0.distanceTo(tip),6), mat.darkMetal);
+  lance.position.copy(hand0).add(tip).multiplyScalar(0.5); lance.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), tip.clone().sub(hand0).normalize()); hand.add(lance);
+  const spray = new THREE.Mesh(new THREE.ConeGeometry(0.22,0.6,12,1,true), sprayMat);
+  const sdir = new THREE.Vector3(-0.15,-0.1,-sd).normalize();
+  spray.position.copy(tip).addScaledVector(sdir,0.3); spray.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0), sdir); hand.add(spray);
+  const hose = new THREE.CatmullRomCurve3([new THREE.Vector3(mx-0.35,0.45,mz), new THREE.Vector3(1.6,0.12,mz+sd*0.15), new THREE.Vector3(0.4,0.12,pz+sd*0.1), new THREE.Vector3(px+0.15,0.5,pz), hand0]);
+  const hm = new THREE.Mesh(new THREE.TubeGeometry(hose,40,0.035,6), hoseMat); hm.castShadow = true; hand.add(hm);
+  const foam = new THREE.Mesh(new THREE.IcosahedronGeometry(0.35,1), M(0xffffff,{r:1})); foam.position.set(-0.4,1.2,z+sd*0.9); foam.scale.set(1.6,0.6,0.5); hand.add(foam);
 });
 
 // =====================================================================
@@ -643,8 +663,8 @@ const INFO = {
     d:'14 plazas en dos filas a lo ancho, justo antes de la salida, y 3 plazas para personas con movilidad reducida en paralelo, pegadas a la acera del parque y de Casa Ysla.', l:['Las plazas PMR son las más cercanas al edificio','Señal vertical en cada plaza PMR','Pérgola solar: sombra para el coche y energía para la estación'], a:'Plaza PMR libre junto a la entrada', b:'Cómo llegar'},
   wash:{n:'Túneles de lavado', p:[-22.8,6.6,-34], t:[-22.8,1,-32], z:2.6,
     d:'Dos túneles automáticos. Se entra por el acceso de los lavados y se sale directo al carril que lleva a la salida.', l:['Reserva de hora en la app','Aviso cuando te toca entrar','Placas solares en la cubierta: la energía del lavado sale del techo'], a:'Túnel 2 libre a las 10:40. ¿Te lo reservo?', b:'Reservar'},
-  hand:{n:'Lavado a mano', p:[-21,5.2,-22.5], t:[-21,1,-22.5], z:3.6,
-    d:'Dos boxes cubiertos al lado de los túneles, donde el personal lava el coche a mano.', l:['Interior y exterior','Puedes dejar el coche mientras tomas algo','Cubierta con placas solares'], a:'Lavado completo a mano · 35 min', b:'Reservar'}
+  hand:{n:'Lavado a mano', p:[-22.8,5.2,-22.5], t:[-22.8,1,-22.5], z:3.0, roof:handRoof,
+    d:'Dos boxes cubiertos, igual de largos que los túneles, para lavar con hidrolimpiadora a presión (tipo Kärcher): manguera, lanza, espuma y aclarado.', l:['Una hidrolimpiadora con manguera y lanza en cada box','Lo hace el personal o tú mismo, con ficha desde la app','Cubierta con placas solares'], a:'Box 1 libre · 15 min de agua a presión', b:'Reservar'}
 };
 document.getElementById('solar').textContent = '☀ Unas ' + Math.round(solarCount.n/10)*10 + ' placas solares en el lavado, el aparcamiento y los cargadores';
 
