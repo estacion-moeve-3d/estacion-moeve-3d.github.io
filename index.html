@@ -243,37 +243,20 @@ mark(1.2,2.4, -25,13.5, arrowMat, scene, 0.04, Math.PI);            // salida
 function floorText(t, color){ return decal({map: tex(512,128,(g,w,h)=>{ g.clearRect(0,0,w,h); g.fillStyle=color; g.font='800 92px Helvetica'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(t,w/2,h/2+4); }), transparent:true}); }
 mark(5,1.25, 29.5,10.2, floorText('ENTRADA','#ffffff'));
 mark(5,1.25, -25,10.4, floorText('SALIDA','#ffffff'), scene, 0.04, Math.PI);
-// carteles de entrada y salida (verde / rojo) y señal de prohibido entrar por la salida
-function signPost(x,z,w,h,map,rotY=0,base=0.6){
-  const g = new THREE.Group(); g.position.set(x,0.04,z); g.rotation.y = rotY; scene.add(g);
-  for(const dx of [-w/2+0.15, w/2-0.15]) cyl(0.07,0.07,2.6, mat.darkMetal, dx,0,0, g, 8);
-  box(w+0.12,h+0.12,0.1, mat.darkMetal, 0,2.6,0, g, 0.03);
-  sign(w,h,map, 0,2.6+h/2+0.06,0.06, 0, g, base); sign(w,h,map, 0,2.6+h/2+0.06,-0.06, Math.PI, g, base);
-  return g;
-}
-const accessTex = (t,bg,arrow)=> tex(800,300,(g,w,h)=>{ g.fillStyle=bg; g.fillRect(0,0,w,h); g.strokeStyle='#fff'; g.lineWidth=10; g.strokeRect(14,14,w-28,h-28); g.fillStyle='#fff'; g.textAlign='center'; g.textBaseline='middle'; g.font='800 120px Helvetica'; g.fillText(t,w/2-50,h/2+6); g.font='800 130px Helvetica'; g.fillText(arrow,w-120,h/2+4); });
-signPost(25.4,16.4, 3.4,1.3, accessTex('ENTRADA','#1f9d55','↓'));
-signPost(-17.4,16.4, 3.4,1.3, accessTex('SALIDA','#d93a2b','↑'));
+// señales redondas: prohibido entrar en la salida, sentido obligatorio en la entrada
 const noEntry = tex(256,256,(g)=>{ g.fillStyle='#fff'; g.beginPath(); g.arc(128,128,124,0,Math.PI*2); g.fill(); g.fillStyle='#d93a2b'; g.beginPath(); g.arc(128,128,116,0,Math.PI*2); g.fill(); g.fillStyle='#fff'; g.fillRect(40,106,176,44); });
-{ const g = new THREE.Group(); g.position.set(-32.6,0.04,16.4); scene.add(g); cyl(0.06,0.06,2.4, mat.darkMetal, 0,0,0, g, 8);
-  const m = new THREE.Mesh(new THREE.CircleGeometry(0.5,32), glowMat(noEntry,0.5)); m.position.set(0,2.75,0.07); g.add(m); }
+const aheadSign = tex(256,256,(g)=>{ g.fillStyle='#fff'; g.beginPath(); g.arc(128,128,124,0,Math.PI*2); g.fill(); g.fillStyle='#1f5fbf'; g.beginPath(); g.arc(128,128,116,0,Math.PI*2); g.fill(); g.fillStyle='#fff'; g.fillRect(112,96,32,110); g.beginPath(); g.moveTo(68,112); g.lineTo(128,40); g.lineTo(188,112); g.closePath(); g.fill(); });
+function roundSign(x,z,map){ const g = new THREE.Group(); g.position.set(x,0.04,z); scene.add(g); cyl(0.06,0.06,2.4, mat.darkMetal, 0,0,0, g, 8);
+  const m = new THREE.Mesh(new THREE.CircleGeometry(0.6,32), glowMat(map,0.5)); m.position.set(0,2.9,0.07); g.add(m);
+  const b = new THREE.Mesh(new THREE.CircleGeometry(0.6,32), mat.darkMetal); b.position.set(0,2.9,0.05); b.rotation.y = Math.PI; g.add(b); }
+roundSign(-17.4,16.4, noEntry);
+roundSign(25.4,16.4, aheadSign);
 
-// =====================================================================
-// ZONA · Franja de servicio: emergencias, bomberos y puerta de empleados
-// =====================================================================
-const serv = zone('serv', 33.5, 0);
+// Franja de servicio (emergencias y personal): solo rayado en el suelo
 const hatchTex = tex(256,256,(g)=>{ g.clearRect(0,0,256,256); g.strokeStyle='#f2c94c'; g.lineWidth=22; for(let i=-256;i<512;i+=64){ g.beginPath(); g.moveTo(i,0); g.lineTo(i+256,256); g.stroke(); } });
 hatchTex.wrapS = hatchTex.wrapT = THREE.RepeatWrapping;
-{ const t1 = hatchTex.clone(); t1.repeat.set(1,7); t1.needsUpdate = true; mark(4.6,36.8, 0,-1.35, decal({map:t1, transparent:true}), serv); }
-{ const t2 = hatchTex.clone(); t2.repeat.set(1,4.6); t2.needsUpdate = true; mark(4.6,23.6, 0,-32, decal({map:t2, transparent:true}), serv); }
-mark(4.6,0.18, 0,16.4, decal({color:0xf2c94c}), serv);
-const barTex = tex(256,32,(g)=>{ for(let i=0;i<8;i++){ g.fillStyle = i%2 ? '#ffffff' : '#d93a2b'; g.fillRect(i*32,0,32,32); } });
-const barMat = new THREE.MeshStandardMaterial({map:barTex, roughness:.5});
-box(0.35,1.1,0.35, mat.darkMetal, -2.2,0.04,16.4, serv, 0.05);
-const arm = sbox(4.3,0.14,0.14, barMat, 0,1.0,16.4, serv);
-const servTex = tex(800,420,(g,w,h)=>{ g.fillStyle='#1c2a4a'; g.fillRect(0,0,w,h); g.fillStyle='#f2c94c'; g.fillRect(0,0,w,70); g.fillStyle='#1c2a4a'; g.font='800 48px Helvetica'; g.textAlign='center'; g.fillText('ACCESO DE SERVICIO',w/2,50); g.fillStyle='#fff'; g.font='600 46px Helvetica'; ['Emergencias y bomberos','Puerta de empleados','No aparcar'].forEach((t,i)=> g.fillText(t,w/2,150+i*95)); });
-{ const g = signPost(34.4,11.8, 2.8,1.45, servTex, 0, 0.5); serv.attach(g); }
-person(1,-29.5,0x1c2a4a,serv,0.04);
+{ const t1 = hatchTex.clone(); t1.repeat.set(1,7); t1.needsUpdate = true; mark(4.6,36.8, 33.5,-1.35, decal({map:t1, transparent:true})); }
+{ const t2 = hatchTex.clone(); t2.repeat.set(1,4.6); t2.needsUpdate = true; mark(4.6,23.6, 33.5,-32, decal({map:t2, transparent:true})); }
 
 // =====================================================================
 // Coches, personas, árboles, farolas
@@ -364,7 +347,7 @@ person(3.4,-2.7,0x1c2a4a,ev,EVY);
 nl(0x7fffe9, -25.5,3,-2, 45, 22);
 
 // =====================================================================
-// ZONA · Aparcamiento: tres filas a lo ancho (21 plazas, 2 PMR junto al pasillo del edificio)
+// ZONA · Aparcamiento: dos filas a lo ancho (14 plazas) + 3 plazas PMR en paralelo junto al edificio
 // =====================================================================
 const pk = zone('parking', 0, 0);
 const wheelTex = tex(256,256,(g)=>{ g.fillStyle='#2f6fd0'; g.fillRect(0,0,256,256); g.strokeStyle='#fff'; g.fillStyle='#fff'; g.lineWidth=16; g.lineCap='round'; g.lineJoin='round';
@@ -373,21 +356,21 @@ const wheelTex = tex(256,256,(g)=>{ g.fillStyle='#2f6fd0'; g.fillRect(0,0,256,25
   g.beginPath(); g.moveTo(106,110); g.lineTo(156,110); g.stroke();
   g.beginPath(); g.arc(112,170,52,-0.15*Math.PI,1.2*Math.PI); g.stroke(); });
 const pmrFill = decal({color:0x2f6fd0}), pmrIcon = decal({map:wheelTex});
-// filas 1 y 2 espalda con espalda (x -16 … -6), fila 3 (x 0 … 5); calles x -22 … -16 y -6 … 0
+// filas 1 y 2 espalda con espalda (x -16 … -6); calles x -22 … -16 y -6 … 5
 for(const cx of [-13.5,-8.5]) for(let i=0;i<=7;i++) mark(5,0.12, cx, 6.5-i*2.5, lineMat, pk);
 mark(0.12,17.5, -11,-2.25, lineMat, pk);
-let zz = 6.8; mark(5,0.12, 2.5,zz, lineMat, pk);
-for(let i=0;i<5;i++){ zz-=2.5; mark(5,0.12, 2.5,zz, lineMat, pk); }
-for(let i=0;i<2;i++){
-  const w=3.6; mark(4.7,w-0.3, 2.5,zz-w/2, pmrFill, pk, 0.042); mark(1.8,1.8, 1.1,zz-w/2, pmrIcon, pk, 0.046, -Math.PI/2);
-  zz-=w; mark(5,0.12, 2.5,zz, lineMat, pk);
-  const post = new THREE.Group(); post.position.set(5.3,0.04,zz+w/2); pk.add(post);
-  cyl(0.05,0.05,2.2, mat.darkMetal, 0,0,0, post, 8); sign(0.7,0.7, wheelTex, -0.07,2.1,0, -Math.PI/2, post, 0.4);
-}
 car(0xffffff, -13.5,5.25, Math.PI/2, pk); car(0x2b4a6f, -13.5,0.25, Math.PI/2, pk); car(0xa33b2e, -13.5,-4.75, Math.PI/2, pk); car(0x777b80, -13.5,-9.75, Math.PI/2, pk);
 car(0x22262c, -8.5,2.75, -Math.PI/2, pk); car(0xe6d9b8, -8.5,-2.25, -Math.PI/2, pk); car(0x3c6e47, -8.5,-7.25, -Math.PI/2, pk);
-car(0xd9dde2, 2.5,5.55, Math.PI/2, pk); car(0x9aa0a8, 2.5,0.55, Math.PI/2, pk); car(0x2f4f7f, 2.5,-7.5, Math.PI/2, pk);
-person(0.6,-11.6,0x1c2a4a,pk,0.04);
+// 3 plazas PMR en paralelo, pegadas a la acera del parque y de Casa Ysla
+mark(18,0.12, -1.5,-16.9, lineMat, pk);
+for(let i=0;i<=3;i++) mark(0.12,3.1, -10.5+i*6, -18.45, lineMat, pk);
+for(const cx of [-7.5,-1.5,4.5]){
+  mark(5.7,2.85, cx,-18.45, pmrFill, pk, 0.042); mark(1.8,1.8, cx,-18.45, pmrIcon, pk, 0.046);
+  const post = new THREE.Group(); post.position.set(cx,0,-20.8); pk.add(post);
+  cyl(0.05,0.05,2.2, mat.darkMetal, 0,0,0, post, 8); sign(0.7,0.7, wheelTex, 0,2.1,0.07, 0, post, 0.4);
+}
+car(0x2f4f7f, -1.5,-18.45, -Math.PI/2, pk);
+person(-4.6,-19.2,0x1c2a4a,pk,0.04);
 for(const z of [6.2,-2.25,-10.7]){ box(0.22,3.3,0.22, mat.darkMetal, -11,0.04,z, pk, 0.04); box(10,0.2,0.22, mat.darkMetal, -11,3.2,z, pk, 0.04); }
 box(0.28,0.2,17.5, mat.darkMetal, -11,3.3,-2.25, pk, 0.04);
 solarArray(pk,-16.2,-5.8,-11.3,6.7,3.45,{rowD:2.3,gap:0.2,tilt:0.12});
@@ -576,7 +559,7 @@ const kids=[person(-2.6,3.8,0x3b7dd8,park,PY), person(1,-3,0xe0483e,park,PY), pe
 // =====================================================================
 // ZONA · Dos túneles de lavado (se entra desde el acceso de los lavados y se sale al carril de salida)
 // =====================================================================
-const wash = zone('wash', -22.8, -38);
+const wash = zone('wash', -22.8, -34);
 const brushes = [], topBrushes = [];
 const brushA = M(0x2f8fe0,{r:.95}), brushB = M(0x67c3ff,{r:.95});
 const padLine = decal({color:0x8d969e});
@@ -601,10 +584,10 @@ function tunnel(cz, n, carColor){
   box(0.6,1.4,0.5, mat.navy, -2.0,0.07,-6.6, t, 0.08); box(0.4,0.3,0.06, emis(0x00d1c4,1), -2.0,1.0,-6.33, t, 0.02);
 }
 tunnel(-2.95,1,0x2b8a5a); tunnel(2.95,2,null);
-nl(0x9fd6ff, -22.8,3.5,-38, 45, 20);
+nl(0x9fd6ff, -22.8,3.5,-34, 45, 20);
 
 // ZONA · Dos boxes de lavado a mano, al lado de los túneles
-const hand = zone('hand', -21, -26.5); hand.rotation.y = Math.PI;
+const hand = zone('hand', -21, -22.5); hand.rotation.y = Math.PI;
 sbox(6.2,0.03,8.6, M(0xc5cdd3,{r:.6}), 0,0.04,0, hand);
 const bayLine = decal({color:0xf2c94c});
 mark(5.6,0.14, 0,0, bayLine, hand, 0.07);
@@ -656,14 +639,12 @@ const INFO = {
     d:'De noche la tienda cierra y se atiende desde esta ventanilla, de cara a los surtidores. Repostas y pagas, o compras algo, sin entrar.', l:['Timbre y repisa exterior','Se ve desde todas las islas de repostaje'], a:'Pedido listo en la ventanilla · código 3150', b:'Ver pedido'},
   lock:{n:'Pide y recoge', p:[21.4,4.2,-22.4], t:[21.4,1.2,-22.4], z:5,
     d:'Taquillas junto a la puerta de la tienda, abiertas las 24 horas. Recoges con el código de la app sin hacer cola.', l:[], a:'Taquilla 7 · código 4821', b:'Abrir'},
-  parking:{n:'Aparcamiento', p:[-6,4.4,-2.2], t:[-6,0,-2.2], z:2.3,
-    d:'21 plazas en tres filas a lo ancho, justo antes de la salida. Las 2 reservadas a personas con movilidad reducida son las más cercanas al edificio.', l:['Plazas PMR de 3,6 m de ancho','Señal vertical en cada plaza PMR','Pérgola solar: sombra para el coche y energía para la estación'], a:'Plaza PMR libre junto a la entrada', b:'Cómo llegar'},
-  wash:{n:'Túneles de lavado', p:[-22.8,6.6,-38], t:[-22.8,1,-36], z:2.6,
+  parking:{n:'Aparcamiento', p:[-11,4.4,-2.2], t:[-7,0,-6], z:2.1,
+    d:'14 plazas en dos filas a lo ancho, justo antes de la salida, y 3 plazas para personas con movilidad reducida en paralelo, pegadas a la acera del parque y de Casa Ysla.', l:['Las plazas PMR son las más cercanas al edificio','Señal vertical en cada plaza PMR','Pérgola solar: sombra para el coche y energía para la estación'], a:'Plaza PMR libre junto a la entrada', b:'Cómo llegar'},
+  wash:{n:'Túneles de lavado', p:[-22.8,6.6,-34], t:[-22.8,1,-32], z:2.6,
     d:'Dos túneles automáticos. Se entra por el acceso de los lavados y se sale directo al carril que lleva a la salida.', l:['Reserva de hora en la app','Aviso cuando te toca entrar','Placas solares en la cubierta: la energía del lavado sale del techo'], a:'Túnel 2 libre a las 10:40. ¿Te lo reservo?', b:'Reservar'},
-  hand:{n:'Lavado a mano', p:[-21,5.2,-26.5], t:[-21,1,-26.5], z:3.6,
-    d:'Dos boxes cubiertos al lado de los túneles, donde el personal lava el coche a mano.', l:['Interior y exterior','Puedes dejar el coche mientras tomas algo','Cubierta con placas solares'], a:'Lavado completo a mano · 35 min', b:'Reservar'},
-  serv:{n:'Acceso de servicio', p:[33.5,4.2,-6], t:[29,1,6], z:2.4,
-    d:'Franja libre en el lateral para emergencias, bomberos y personal. No se usa para circular ni para aparcar.', l:['Barrera propia hacia la carretera','Puerta de empleados de la tienda','Salidas de emergencia al patio trasero'], a:'Acceso reservado a personal', b:'Ver plano'}
+  hand:{n:'Lavado a mano', p:[-21,5.2,-22.5], t:[-21,1,-22.5], z:3.6,
+    d:'Dos boxes cubiertos al lado de los túneles, donde el personal lava el coche a mano.', l:['Interior y exterior','Puedes dejar el coche mientras tomas algo','Cubierta con placas solares'], a:'Lavado completo a mano · 35 min', b:'Reservar'}
 };
 document.getElementById('solar').textContent = '☀ Unas ' + Math.round(solarCount.n/10)*10 + ' placas solares en el lavado, el aparcamiento y los cargadores';
 
@@ -728,7 +709,9 @@ let down = null;
 canvas.addEventListener('pointerdown', e=> down = [e.clientX, e.clientY]);
 canvas.addEventListener('pointerup', e=>{
   if(!down || Math.hypot(e.clientX-down[0], e.clientY-down[1]) > 5) return;
-  const id = pick(e); if(id && id !== current) focus(id);
+  const id = pick(e);
+  if(id && id !== current) focus(id);
+  else if(!id && current) overview();
 });
 let lastMove = 0;
 canvas.addEventListener('pointermove', e=>{ const n=performance.now(); if(n-lastMove<80) return; lastMove=n; canvas.style.cursor = pick(e) ? 'pointer' : 'grab'; });
