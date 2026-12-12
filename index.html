@@ -92,7 +92,7 @@ const bgDay = gradientBg('#d9d2cc', '#857c78');
 const bgNight = gradientBg('#2f3442', '#0f1118');
 scene.background = bgDay;
 
-const FR = 104;
+const FR = 112;
 const DIR = new THREE.Vector3(1, 0.86, 1).normalize();
 const DIST = 140;
 const HOME_T = new THREE.Vector3(0, 0, -31);
@@ -208,20 +208,21 @@ function solarArray(parent,x0,x1,z0,z1,y,{tilt=0.22,rowD=1.7,gap=0.45}={}){
 //   hormigón 0 · carretera 0.03 · asfalto 0.04 · placa cargadores 0.06 · placas lavado 0.07 · césped 0.12
 // Circulación (sentido único): ENTRADA a la derecha, junto a los surtidores → carril delantero hacia la izquierda
 //   → pasillo central ante el edificio → lavados, cargadores y aparcamiento → SALIDA a la izquierda, junto al aparcamiento.
-//   A la derecha del todo, franja de servicio solo para emergencias y personal.
+//   Una sola entrada y una sola salida para todos. Camiones y autobuses: ENTRADA → carril derecho (x 35 … 44) → patio trasero
+//   → por detrás del lavado (x -44 … -36) → SALIDA. Entre la tienda y el carril de pesados queda la franja de emergencias y personal.
 // =====================================================================
-const SX = 36, ZB = -88, ZF = 26, ZC = (ZB+ZF)/2, ZD = ZF-ZB;
+const SX = 44, ZB = -88, ZF = 26, ZC = (ZB+ZF)/2, ZD = ZF-ZB;
 box(SX*2+2.4, 1.4, ZD+2.4, mat.edge, 0,-1.5,ZC, scene, 0.4);
 sbox(SX*2, 0.1, ZD, mat.concrete, 0,-0.1,ZC);
 box(SX*2, 1.1, 0.5, mat.edge, 0,-0.1,ZB-0.25, scene, 0.1);
 box(0.5, 1.1, ZD+0.5, mat.edge, -SX-0.25,-0.1,ZC-0.25, scene, 0.1);
 sbox(SX*2, 0.04, 37.3, mat.asphalt, 0,0,-1.35);        // explanada delantera z -20 … 17.3
-sbox(25, 0.04, 24, mat.asphalt, -23.5,0,-32);          // carril de salida del lavado, túneles, lavado a mano y acceso
-sbox(5, 0.04, 24, mat.asphalt, 33.5,0,-32);            // franja de servicio (fondo)
+sbox(33, 0.04, 24, mat.asphalt, -27.5,0,-32);          // carril de salida del lavado, túneles, lavado a mano y acceso
+sbox(13, 0.04, 24, mat.asphalt, 37.5,0,-32);            // franja de servicio (fondo)
 sbox(SX*2, 0.03, 7.8, mat.road, 0,0,21.9);             // carretera z 18 … 25.8
 for(let x=-SX+1.5; x<SX; x+=3.4) mark(1.9,0.18, x,21.9, lineMat, scene, 0.03);
 mark(SX*2,0.12, 0,25.3, lineMat, scene, 0.03);
-[[-SX,-32],[-18,26]].forEach(([a,b])=> box(b-a,0.2,1.4, mat.white, (a+b)/2,0.04,17.3, scene, 0.05));
+[[-SX,-43],[-26,26],[43,SX]].forEach(([a,b])=> box(b-a,0.2,1.4, mat.white, (a+b)/2,0.04,17.3, scene, 0.05));
 // bordillos de la acera del edificio
 box(42.3,0.18,0.3, mat.white, 10,0,-20.15, scene, 0.04);
 box(0.3,0.18,24, mat.white, -11.15,0,-32, scene, 0.04);
@@ -239,28 +240,35 @@ mark(1.2,2.4, -33,-30, arrowMat, scene, 0.04, Math.PI);             // carril de
 mark(1.2,2.4, -33,0, arrowMat, scene, 0.04, Math.PI);
 mark(1.2,2.4, -19,-4, arrowMat, scene, 0.04, Math.PI);              // calles del aparcamiento
 mark(1.2,2.4, -3,-4, arrowMat, scene, 0.04, Math.PI);
-mark(1.2,2.4, -25,13.5, arrowMat, scene, 0.04, Math.PI);            // salida
+mark(1.2,2.4, -30,12.6, arrowMat, scene, 0.04, Math.PI);            // salida
+// carril de pesados: sube por la derecha y baja por detrás del lavado
+for(const z of [4,-18,-38,-56]) mark(1.5,3.0, 39.4,z, arrowMat);
+for(const z of [-72,-52,-34,-2,12]) mark(1.5,3.0, -39.8,z, arrowMat, scene, 0.04, Math.PI);
+mark(0.16,59.5, 35.05,-17.8, lineMat);
+box(0.6,0.2,50, mat.white, -35.7,0.04,-19, scene, 0.05);             // mediana entre la salida del lavado y los pesados
 // rótulos pintados en el suelo
 function floorText(t, color){ return decal({map: tex(512,128,(g,w,h)=>{ g.clearRect(0,0,w,h); g.fillStyle=color; g.font='800 92px Helvetica'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(t,w/2,h/2+4); }), transparent:true}); }
-mark(4,1.0, 28.4,10.4, floorText('ENTRADA','#ffffff'));
-mark(5,1.25, -25,10.4, floorText('SALIDA','#ffffff'), scene, 0.04, Math.PI);
+mark(6,1.5, 34.2,14.8, floorText('ENTRADA','#ffffff'));
+mark(4,1.0, 28.4,10.4, floorText('COCHES','#ffffff'));
+mark(5.4,1.35, 39.4,8.6, floorText('PESADOS','#ffffff'));
+mark(6,1.5, -34.8,14.8, floorText('SALIDA','#ffffff'), scene, 0.04, Math.PI);
 // señales redondas: prohibido entrar en la salida, sentido obligatorio en la entrada
 const noEntry = tex(256,256,(g)=>{ g.fillStyle='#fff'; g.beginPath(); g.arc(128,128,124,0,Math.PI*2); g.fill(); g.fillStyle='#d93a2b'; g.beginPath(); g.arc(128,128,116,0,Math.PI*2); g.fill(); g.fillStyle='#fff'; g.fillRect(40,106,176,44); });
 const aheadSign = tex(256,256,(g)=>{ g.fillStyle='#fff'; g.beginPath(); g.arc(128,128,124,0,Math.PI*2); g.fill(); g.fillStyle='#1f5fbf'; g.beginPath(); g.arc(128,128,116,0,Math.PI*2); g.fill(); g.fillStyle='#fff'; g.fillRect(112,96,32,110); g.beginPath(); g.moveTo(68,112); g.lineTo(128,40); g.lineTo(188,112); g.closePath(); g.fill(); });
 function roundSign(x,z,map){ const g = new THREE.Group(); g.position.set(x,0.04,z); scene.add(g); cyl(0.06,0.06,2.4, mat.darkMetal, 0,0,0, g, 8);
   const m = new THREE.Mesh(new THREE.CircleGeometry(0.6,32), glowMat(map,0.5)); m.position.set(0,2.9,0.07); g.add(m);
   const b = new THREE.Mesh(new THREE.CircleGeometry(0.6,32), mat.darkMetal); b.position.set(0,2.9,0.05); b.rotation.y = Math.PI; g.add(b); }
-roundSign(-17.4,16.4, noEntry);
+roundSign(-25.2,16.4, noEntry);
 roundSign(25.4,16.4, aheadSign);
-{ const g = new THREE.Group(); g.position.set(33.6,0.04,16.4); scene.add(g); cyl(0.07,0.07,3.0, mat.darkMetal, 0,0,0, g, 8);
+{ const g = new THREE.Group(); g.position.set(43.4,0.04,16.4); scene.add(g); cyl(0.07,0.07,3.0, mat.darkMetal, 0,0,0, g, 8);
   sign(2.4,1.3, tex(560,300,(c,w,h)=>{ c.fillStyle='#1f5fbf'; c.fillRect(0,0,w,h); c.strokeStyle='#fff'; c.lineWidth=10; c.strokeRect(10,10,w-20,h-20); c.fillStyle='#fff'; c.textAlign='center';
-    c.font='800 54px Helvetica'; c.fillText('Camiones y',w/2,92); c.fillText('autobuses',w/2,152); c.font='600 38px Helvetica'; c.fillText('vía de servicio ↑',w/2,232); }), 0,3.4,0.08, 0, g, 0.5); }
+    c.font='800 54px Helvetica'; c.fillText('Camiones y',w/2,92); c.fillText('autobuses',w/2,152); c.font='600 38px Helvetica'; c.fillText('carril derecho ↑',w/2,232); }), 0,3.4,0.08, 0, g, 0.5); }
 
 // Franja de servicio (emergencias y personal): solo rayado en el suelo
 const hatchTex = tex(256,256,(g)=>{ g.clearRect(0,0,256,256); g.strokeStyle='#f2c94c'; g.lineWidth=22; for(let i=-256;i<512;i+=64){ g.beginPath(); g.moveTo(i,0); g.lineTo(i+256,256); g.stroke(); } });
 hatchTex.wrapS = hatchTex.wrapT = THREE.RepeatWrapping;
-{ const t1 = hatchTex.clone(); t1.repeat.set(1,7); t1.needsUpdate = true; mark(4.6,36.8, 33.5,-1.35, decal({map:t1, transparent:true})); }
-{ const t2 = hatchTex.clone(); t2.repeat.set(1,4.6); t2.needsUpdate = true; mark(4.6,23.6, 33.5,-32, decal({map:t2, transparent:true})); }
+{ const t1 = hatchTex.clone(); t1.repeat.set(1,8); t1.needsUpdate = true; mark(3.4,31.8, 33.1,-3.9, decal({map:t1, transparent:true})); }
+{ const t2 = hatchTex.clone(); t2.repeat.set(1,6); t2.needsUpdate = true; mark(3.4,23.6, 33.1,-32, decal({map:t2, transparent:true})); }
 
 // =====================================================================
 // Coches, personas, árboles, farolas
@@ -352,7 +360,7 @@ const totem = new THREE.Group(); totem.position.set(21.6,0.04,15.6); scene.add(t
 box(2.0,6.6,0.6, mat.navy, 0,0,0, totem, 0.15);
 box(2.1,1.4,0.66, mat.teal, 0,6.6,0, totem, 0.12);
 sign(1.8,1.1, textTex('moeve',{bg:'#00a19a',fg:'#fff',font:'800 300px Helvetica',w:1024,h:600}), 0,7.3,0.34,0,totem,0.7);
-sign(1.7,4.2, tex(400,1000,(g)=>{ g.fillStyle='#1c2a4a'; g.fillRect(0,0,400,1000); [['Gasolina 95','1,63'],['Diésel','1,52'],['HVO renovable','1,79'],['Carga EV','0,49']].forEach(([n,p],i)=>{ const y=120+i*230; g.fillStyle='#9fb3c8'; g.font='500 44px Helvetica'; g.textAlign='left'; g.fillText(n,30,y); g.fillStyle='#ffffff'; g.font='700 96px Helvetica'; g.fillText(p,30,y+100); }); }), 0,2.6,0.31,0,totem,0.5);
+sign(1.7,4.2, tex(400,1000,(g)=>{ g.fillStyle='#1c2a4a'; g.fillRect(0,0,400,1000); [['Gasolina 95','1,63'],['Diésel','1,52'],['Carga EV','0,49']].forEach(([n,p],i)=>{ const y=170+i*290; g.fillStyle='#9fb3c8'; g.font='500 44px Helvetica'; g.textAlign='left'; g.fillText(n,30,y); g.fillStyle='#ffffff'; g.font='700 96px Helvetica'; g.fillText(p,30,y+100); }); }), 0,2.6,0.31,0,totem,0.5);
 
 // =====================================================================
 // ZONA · Supercargadores (una fila de 6 junto a la salida, pérgola solar)
@@ -664,27 +672,21 @@ const hoseMat = M(0x1d1d20,{r:.6}), washerMat = M(0xf3c13a,{r:.45}), sprayMat = 
 
 
 // =====================================================================
-// ZONA DE PESADOS (detrás de los edificios) · acceso propio por la vía de servicio trasera
-//   franja verde z -44 … -47.5 · acera -47.5 … -49.9 · patio de pesados hasta -79 · vía de servicio -79 … -87
+// ZONA DE PESADOS (detrás de los edificios) · se entra por el carril derecho y se sale por detrás del lavado
+//   franja verde z -44 … -47.5 · acera -47.5 … -49.9 · patio de pesados hasta -87,6
 // =====================================================================
-box(SX*2, 0.12, 3.5, mat.grass, 0,0,-45.75, scene, 0.04);
-sbox(SX*2, 0.04, 29.1, mat.asphalt, 0,0,-64.45);
-sbox(44, 0.18, 2.4, M(0xdcd5cb,{r:.9}), 14,0,-48.7);                 // acera de la marquesina y del área de descanso
-box(44,0.2,0.3, mat.white, 14,0,-50.05, scene, 0.04);
+box(70.3, 0.12, 3.5, mat.grass, -0.25,0,-45.75, scene, 0.04);
+sbox(SX*2, 0.04, 37.7, mat.asphalt, 0,0,-68.75);
+sbox(9.1, 0.04, 5.9, mat.asphalt, 39.45,0,-46.95); sbox(8.6, 0.04, 5.9, mat.asphalt, -39.7,0,-46.95);   // los dos pasos hacia el patio
+sbox(27.4, 0.04, 2.4, mat.asphalt, -21.7,0,-48.7);
+sbox(42.9, 0.18, 2.4, M(0xdcd5cb,{r:.9}), 13.45,0,-48.7);                 // acera de la marquesina y del área de descanso
+box(42.9,0.2,0.3, mat.white, 13.45,0,-50.05, scene, 0.04);
 sbox(2.4, 0.13, 3.5, M(0xdcd5cb,{r:.9}), 2,0,-45.75);                // paso peatonal desde el edificio principal
 for(const x of [-30,-22,-14,-7,10,24,31]) tree(x,-45.8,0.75,scene,0.12);
-sbox(SX*2, 0.03, 8, mat.road, 0,0,-83);
-for(let x=-SX+1.5; x<SX; x+=3.4) mark(1.9,0.18, x,-83, lineMat, scene, 0.03);
-mark(SX*2,0.12, 0,-86.6, lineMat, scene, 0.03);
-box(54,0.2,1.0, mat.white, 0,0.04,-79, scene, 0.05);                 // bordillo con huecos de entrada y salida
-mark(1.2,2.4, 31,-76.5, arrowMat, scene, 0.04, Math.PI);
-mark(5.4,1.0, 31,-73.6, floorText('PESADOS','#ffffff'), scene, 0.04, Math.PI);
-mark(1.2,2.4, 33,-60, arrowMat, scene, 0.04, Math.PI);
-mark(1.2,2.4, 4,-63.5, arrowMat, scene, 0.04, Math.PI/2);
-mark(1.2,2.4, 4,-70.5, arrowMat, scene, 0.04, Math.PI/2);
-mark(1.2,2.4, -6,-77, arrowMat, scene, 0.04, Math.PI/2);
-mark(1.2,2.4, -31,-76.5, arrowMat);
-mark(5,1.25, -31,-73.4, floorText('SALIDA','#ffffff'));
+for(const x of [22,0,-22]) mark(1.2,2.4, x,-81.5, arrowMat, scene, 0.04, Math.PI/2);   // pasillo de maniobra del fondo
+for(const z of [-63.5,-70.5]) mark(1.2,2.4, 4,z, arrowMat, scene, 0.04, Math.PI/2);
+truck(0x7b5ea7, 39.4,-12, Math.PI, scene, 0.04);                     // entrando
+coach(0x3b6ea5, -39.8,-20, 0, scene, 0.04, 'Madrid – Granada');      // saliendo por detrás del lavado
 
 // ---------- Energía para pesados: HVO hoy, hidrógeno preparado
 const hv = zone('heavyfuel', 18, -67);
@@ -779,13 +781,12 @@ nl(0xfff1d6, -23.5,6,-66, 50, 22);
 [[-8.5,-40.5,0.8],[-2,-41.5,0.7],[3,-41,0.8],[29.6,-42,0.7],[-14,-42.6,0.6]].forEach(a=>tree(...a));
 // patio de servicio detrás del edificio: contenedores
 for(const [x,c] of [[24,0x3d6b4f],[25.6,0x2f6fd0],[27.2,0xf3c13a]]) box(1.3,1.3,1.0, M(c,{r:.6}), x,0,-41.8, scene, 0.08);
-lamp(-34,16.2); lamp(-12,16.2); lamp(6,16.2); lamp(18,16.2);
-const roadCars = [
-  {g:car(0x2c5aa0,-30,20.2,Math.PI/2,scene,0.03), dir:1, speed:6},
-  {g:car(0xf2f2f2,15,23.6,-Math.PI/2,scene,0.03), dir:-1, speed:5},
-  {g:car(0x333438,-8,23.6,-Math.PI/2,scene,0.03), dir:-1, speed:5}
+lamp(-43.6,16.2); lamp(-35.8,-38); lamp(-35.8,-8); lamp(34.7,-43); lamp(-12,16.2); lamp(6,16.2); lamp(18,16.2);
+const roadCars = [   // se circula por la derecha: el carril pegado a la estación va hacia la izquierda
+  {g:car(0x2c5aa0,-12,20.0,-Math.PI/2,scene,0.03), dir:-1, speed:6},
+  {g:car(0xf2f2f2,15,23.7,Math.PI/2,scene,0.03), dir:1, speed:5},
+  {g:car(0x333438,-18,23.7,Math.PI/2,scene,0.03), dir:1, speed:5}
 ];
-roadCars.push({g:truck(0x7b5ea7,-20,-81.2,Math.PI/2,scene,0.03), dir:1, speed:5}, {g:car(0xd9dde2,10,-84.8,-Math.PI/2,scene,0.03), dir:-1, speed:6});
 nl(0xffd59a, -5,4,-29, 30, 16);
 
 // =====================================================================
@@ -794,7 +795,7 @@ nl(0xffd59a, -5,4,-29, 30, 16);
 const bothRoofs = [yRoof, cRoof];
 const INFO = {
   surt:{n:'Surtidores Moeve', p:[16,7,-2], t:[16,1,-2], z:2.6, roof:surtRoof,
-    d:'Seis surtidores en dos islas, nada más entrar y delante de la tienda. En todas las estaciones Moeve hay personal en el surtidor: no tienes ni que bajarte del coche.', l:['Te atiende una persona en cada isla: reposta por ti y te da de alta en gow en 30 segundos','Te cuenta qué hay hoy en Casa Ysla y en el lavado','Pago desde el móvil, sin pasar por caja','HVO (diésel renovable) además del convencional'], a:'Surtidor 3 · Lucía te atiende. ¿Pago con gow?', b:'Pagar'},
+    d:'Seis surtidores en dos islas, nada más entrar y delante de la tienda. En todas las estaciones Moeve hay personal en el surtidor: no tienes ni que bajarte del coche.', l:['Te atiende una persona en cada isla: reposta por ti y te da de alta en gow en 30 segundos','Te cuenta qué hay hoy en Casa Ysla y en el lavado','Pago desde el móvil, sin pasar por caja'], a:'Surtidor 3 · Lucía te atiende. ¿Pago con gow?', b:'Pagar'},
   ev:{n:'Supercargadores', p:[-25.5,5.8,-2], t:[-25.5,1,-2], z:2.6,
     d:'Seis puntos de carga ultrarrápida bajo una pérgola de placas solares, al lado de la salida.', l:['Mientras carga, café en Casa Ysla','El parque queda al otro lado del pasillo'], a:'Punto 4 libre. Llegas en 4 min', b:'Reservar punto'},
   ysla:{n:'Casa Ysla', p:[11,6.5,-29], t:[10,1,-28], z:3.0, roof:bothRoofs, dir:[-0.5,1.6,1],
@@ -814,13 +815,13 @@ const INFO = {
   hand:{n:'Lavado a mano', p:[-22.8,5.2,-22.5], t:[-22.8,1,-22.5], z:3.0, roof:handRoof,
     d:'Dos boxes cubiertos, igual de largos que los túneles, para lavar con hidrolimpiadora a presión (tipo Kärcher): manguera, lanza, espuma y aclarado.', l:['Una hidrolimpiadora con manguera y lanza en cada box','Lo hace el personal o tú mismo, con ficha desde la app','Cubierta con placas solares'], a:'Box 1 libre · 15 min de agua a presión', b:'Reservar'},
   heavyfuel:{n:'Energía para pesados', p:[18,9.5,-67], t:[18,1,-67], z:2.1, roof:hvRoof,
-    d:'Marquesina alta para camiones y autobuses, con acceso propio por la vía de servicio trasera: los pesados no se cruzan con los coches.', l:['HVO (diésel renovable) desde hoy: sirve para los motores actuales','Surtidor de hidrógeno instalado pero fuera de servicio hasta que haya flota de H₂','Depósito de hidrógeno vallado, listo para conectar','Personal de Moeve también en esta isla'], a:'Isla HVO libre en 3 min. ¿Te la reservo?', b:'Reservar'},
+    d:'Marquesina alta para camiones y autobuses, en el patio trasero. Entran por la misma entrada que los coches, suben por su carril a la derecha y salen por detrás del lavado.', l:['HVO (diésel renovable) para profesionales: sirve para los motores actuales','Surtidor de hidrógeno instalado pero fuera de servicio hasta que haya flota de H₂','Depósito de hidrógeno vallado, listo para conectar','Personal de Moeve también en esta isla'], a:'Isla HVO libre en 3 min. ¿Te la reservo?', b:'Reservar'},
   rest:{n:'Área de descanso', p:[1,6.8,-54], t:[1,1,-54], z:2.8, roof:restRoof,
     d:'Para conductores profesionales y viajeros de autobús: la parada obligatoria de 30 minutos se convierte en un rato que apetece alargar.', l:['Cuatro duchas, taquillas y lavandería','Sofás, comida caliente 24 h y pantalla con las salidas','Camino directo a Casa Ysla y a la tienda'], a:'Ducha 2 libre en 5 min · código 7314', b:'Reservar ducha'},
   bus:{n:'Dársenas de autobús', p:[21,6,-51.4], t:[20,1,-51.4], z:2.3,
     d:'Dos dársenas para autobuses de largo recorrido junto a la acera. Los viajeros bajan a cubierto y tienen el área de descanso, el café y la tienda a pocos pasos.', l:['Marquesina con banco','Pantalla de salidas dentro del área de descanso','Acuerdos con operadoras de autobús para que la parada sea aquí'], a:'Tu autobús sale en 28 min · café para llevar listo', b:'Pedir'},
   trucks:{n:'Camiones', p:[-23.5,7,-66], t:[-23.5,1,-66], z:1.7,
-    d:'Cinco plazas grandes para camiones, iluminadas y vigiladas, para el descanso obligatorio o para pasar la noche.', l:['Reserva de plaza desde la app gow','Duchas y comida caliente en el área de descanso','HVO en la marquesina de pesados a la salida'], a:'Plaza 3 reservada para esta noche', b:'Ver plaza'}
+    d:'Cinco plazas grandes para camiones, iluminadas y vigiladas, para el descanso obligatorio o para pasar la noche.', l:['Reserva de plaza desde la app gow','Duchas y comida caliente en el área de descanso','HVO en la marquesina de pesados, antes de salir'], a:'Plaza 3 reservada para esta noche', b:'Ver plaza'}
 };
 document.getElementById('solar').textContent = '☀ Unas ' + Math.round(solarCount.n/10)*10 + ' placas solares en las cubiertas: lavado, aparcamiento, cargadores y zona de pesados';
 
