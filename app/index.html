@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>¿Te lo reservo? · Prototipo</title>
+<style>
+:root{--az:#0b3b63;--ve:#19b37a;--fo:#f4f6f8;--tx:#16222e;--gr:#66757f}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#dfe5ea;color:var(--tx);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;gap:10px;padding:12px}
+.movil{width:360px;max-width:100%;height:700px;background:var(--fo);border:10px solid #111;border-radius:42px;overflow:hidden;display:flex;flex-direction:column}
+header{background:var(--az);color:#fff;padding:18px 20px 14px}
+header b{font-size:13px;opacity:.75;display:block}
+header h1{font-size:21px;margin-top:4px}
+main{flex:1;overflow:auto;padding:16px 18px}
+.tarj{background:#fff;border-radius:16px;padding:14px 16px;margin-bottom:10px}
+p{font-size:14px;line-height:1.45}
+.gr{color:var(--gr);font-size:12.5px}
+label.op{display:flex;gap:12px;align-items:center;background:#fff;border:2px solid #fff;border-radius:14px;padding:12px 14px;margin-bottom:8px;cursor:pointer}
+label.op:has(input:checked){border-color:var(--ve)}
+label.op span{flex:1;font-size:14px}
+label.op em{font-style:normal;font-weight:600;font-size:14px}
+input{accent-color:var(--ve);width:18px;height:18px}
+button{width:100%;border:0;border-radius:14px;padding:14px;font-size:15px;font-weight:600;background:var(--ve);color:#fff;cursor:pointer;margin-top:6px}
+button.sec{background:transparent;color:var(--az)}
+button:disabled{opacity:.4;cursor:default}
+.codigo{font-size:40px;font-weight:700;letter-spacing:8px;text-align:center;color:var(--az);margin:8px 0}
+.paso{display:flex;gap:10px;margin:10px 0;font-size:14px}
+.paso i{width:12px;height:12px;border-radius:50%;background:var(--ve);margin-top:4px;flex:none}
+.negro{background:#0c1116;color:#fff;text-align:center;border-radius:18px;padding:44px 22px;margin-bottom:10px}
+.negro h2{font-size:20px;margin-bottom:10px}
+footer{font-size:11.5px;color:var(--gr);text-align:center;max-width:380px}
+</style>
+</head>
+<body>
+<div class="movil" role="application" aria-label="Prototipo de la app">
+<header><b>Moeve gow · prototipo</b><h1 id="titulo"></h1></header>
+<main id="vista" aria-live="polite"></main>
+</div>
+<footer>Boceto académico del grupo para el TE4. No es una app oficial de Moeve. Datos, precios y horarios son ficticios.</footer>
+<script>
+const carta=[
+ ['cafe','Café con leche para recoger',1.60],
+ ['boca','Bocadillo de la zona',3.90],
+ ['lavado','Túnel de lavado',7.00],
+ ['cargador','Supercargador, 25 minutos',0]];
+let elegido=new Set(['cafe']), permiso=true;
+const eur=n=>n.toFixed(2).replace('.',',')+' €';
+const total=()=>carta.filter(c=>elegido.has(c[0])).reduce((s,c)=>s+c[2],0);
+const P={
+ aviso:['¿Te lo reservo?',()=>`
+  <div class="tarj"><p><b>Marta, sueles parar los martes sobre las 8:10.</b></p><p>Tu estación de siempre está a 12 minutos.</p></div>
+  <div class="tarj"><p class="gr">¿Por qué ves esto? Usamos tus visitas anteriores y, si lo permites, tu ubicación. Puedes apagarlo cuando quieras.</p></div>
+  <button onclick="ir('elegir')">Sí, prepáramelo</button>
+  <button class="sec" onclick="ir('no')">Hoy no</button>
+  <button class="sec" onclick="ir('ajustes')">Ajustar avisos</button>`],
+ elegir:['Elige y sal sin cola',()=>`
+  ${carta.map(c=>`<label class="op"><input type="checkbox" ${elegido.has(c[0])?'checked':''} onchange="marca('${c[0]}',this.checked)"><span>${c[1]}</span><em>${c[2]?eur(c[2]):'al acabar'}</em></label>`).join('')}
+  <p class="gr">El carburante se autoriza ahora y se cobra por los litros servidos.</p>
+  <button id="pagar" onclick="ir('pagar')" ${elegido.size?'':'disabled'}>Continuar · ${eur(total())}</button>`],
+ pagar:['Paga antes de llegar',()=>`
+  <div class="tarj">${carta.filter(c=>elegido.has(c[0])).map(c=>`<p>${c[1]}</p>`).join('')}<p><b>Extras: ${eur(total())}</b> + carburante</p><p class="gr">Tarjeta terminada en 0000 (de prueba)</p></div>
+  <label class="op"><input type="checkbox" ${permiso?'checked':''} onchange="permiso=this.checked"><span>Identificar mi coche por la matrícula al llegar</span></label>
+  <button onclick="ir('camino')">Autorizar pago</button>
+  <button class="sec" onclick="ir('elegir')">Cambiar pedido</button>`],
+ camino:['En camino',()=>`
+  <div class="tarj"><div class="paso"><i></i><span>Pedido recibido en la estación</span></div><div class="paso"><i></i><span>Listo sobre las 8:10</span></div><div class="paso"><i></i><span>${permiso?'Te reconoceremos por la matrícula':'Enseña el código al operario'}</span></div></div>
+  <div class="tarj"><p class="gr">Tu código</p><div class="codigo">4728</div></div>
+  <button onclick="ir('surtidor')">He llegado al surtidor</button>`],
+ surtidor:['Repostando',()=>`
+  <div class="negro"><h2>Guarda el móvil</h2><p>Mientras cae el combustible el teléfono va apagado.</p></div>
+  <div class="tarj"><p class="gr">Lo que pasa mientras: el operario te saluda, confirma el pedido y te hace una sola propuesta.</p></div>
+  <button onclick="ir('recoger')">He terminado de repostar</button>`],
+ recoger:['Todo listo',()=>`
+  <div class="tarj">${elegido.has('cafe')||elegido.has('boca')?'<p><b>Recoge en la ventanilla exterior.</b> Sin pasar por caja.</p>':''}${elegido.has('lavado')?'<p><b>Lavado:</b> entra al túnel, la barrera te reconoce.</p>':''}${elegido.has('cargador')?'<p><b>Cargador 2</b> libre para ti.</p>':''}<div class="codigo">4728</div></div>
+  <button onclick="ir('fin')">Recogido</button>`],
+ fin:['Buen viaje',()=>`
+  <div class="tarj"><p><b>Has salido sin hacer cola.</b></p><p class="gr">Tiempo ahorrado y saldo ganado: pendientes de medir en el piloto.</p></div>
+  <div class="tarj"><p>¿Estaba todo listo?</p></div>
+  <button onclick="ir('aviso')">Sí, todo bien</button>
+  <button class="sec" onclick="ir('aviso')">No, hubo un problema</button>`],
+ no:['Sin problema',()=>`<div class="tarj"><p>Hoy no preparamos nada. Te esperamos igual.</p></div><button onclick="ir('aviso')">Volver</button>`],
+ ajustes:['Tus avisos',()=>`
+  <label class="op"><input type="checkbox" checked><span>Avisos antes de mi hora habitual</span></label>
+  <label class="op"><input type="checkbox"><span>Usar mi ubicación</span></label>
+  <label class="op"><input type="checkbox" checked><span>Recordarme el lavado</span></label>
+  <button onclick="ir('aviso')">Guardar</button>`]
+};
+let actual='aviso';
+function ir(n){actual=n;document.getElementById('titulo').textContent=P[n][0];const v=document.getElementById('vista');v.innerHTML=P[n][1]();v.scrollTop=0;}
+function marca(id,on){on?elegido.add(id):elegido.delete(id);ir('elegir');}
+ir('aviso');
+</script>
+</body>
+</html>
