@@ -39,7 +39,7 @@
 <body>
 <canvas id="c"></canvas>
 <div id="labels"></div>
-<div id="title"><h1>Estación Moeve</h1><p>Prototipo 3D · TE4 · parada premium para coches, camiones y autobuses</p><p id="solar"></p><p class="disc">Proyecto académico de estudiantes (caso Moeve, ESIC). No es oficial ni está vinculado a Moeve, Carrefour ni Casa Ysla. Precios y datos inventados.</p></div>
+<div id="title"><h1>Estación Moeve</h1><p>Prototipo 3D · TE4 · parada premium para coches, camiones y autobuses</p><p id="solar"></p><p class="disc">Proyecto académico de estudiantes (caso Moeve, ESIC). No es oficial ni está vinculado a Moeve, Carrefour ni Casa Ysla. R’SPIRO es la cafetería de Moeve; el obrador local es un ejemplo. Precios y datos inventados.</p></div>
 <div id="card"><h2></h2><p></p><ul></ul><div class="app"><div class="hd">APP GOW</div><div class="msg"></div><span class="btn"></span></div></div>
 <div id="bar">
   <button id="bBack">← Vista general</button>
@@ -405,7 +405,7 @@ for(const cx of [-13.5,-8.5]) for(let i=0;i<=7;i++) mark(5,0.12, cx, 6.5-i*2.5, 
 mark(0.12,17.5, -11,-2.25, lineMat, pk);
 car(0xffffff, -13.5,5.25, Math.PI/2, pk); car(0x2b4a6f, -13.5,0.25, Math.PI/2, pk); car(0xa33b2e, -13.5,-4.75, Math.PI/2, pk); car(0x777b80, -13.5,-9.75, Math.PI/2, pk);
 car(0x22262c, -8.5,2.75, -Math.PI/2, pk); car(0xe6d9b8, -8.5,-2.25, -Math.PI/2, pk); car(0x3c6e47, -8.5,-7.25, -Math.PI/2, pk);
-// 3 plazas PMR en paralelo, pegadas a la acera del parque y de Casa Ysla
+// 3 plazas PMR en paralelo, pegadas a la acera del parque y de R’SPIRO
 mark(18,0.12, -1.5,-16.9, lineMat, pk);
 for(let i=0;i<=3;i++) mark(0.12,3.1, -10.5+i*6, -18.45, lineMat, pk);
 for(const cx of [-7.5,-1.5,4.5]){
@@ -420,11 +420,11 @@ box(0.28,0.2,17.5, mat.darkMetal, -11,3.3,-2.25, pk, 0.04);
 solarArray(pk,-16.2,-5.8,-11.3,6.7,3.45,{rowD:2.3,gap:0.2,tilt:0.12});
 
 // =====================================================================
-// EDIFICIO ÚNICO · Casa Ysla (izquierda) + Moeve x Carrefour Express (derecha)
+// EDIFICIO ÚNICO · R’SPIRO con sabor local (izquierda) + Moeve x Carrefour Express (derecha)
 //   Dentro solo los separa una línea en el suelo; la fachada cambia de material.
 // =====================================================================
 const BH = 4.4, BD = 12, FZ = BD/2-0.15;
-// ---------- Casa Ysla: madera y terracota, ventanales y terraza hacia el parque
+// ---------- R’SPIRO (sabor local): madera y terracota, ventanales y terraza hacia el parque
 const ysla = zone('ysla', 11, -29);
 const YW = 12, Y0 = -YW/2, LX = Y0+0.15;
 const yWall = M(0xf3e6d3,{r:.85});
@@ -441,7 +441,7 @@ box(0.3,0.8,BD, mat.terracotta, LX,0,0, ysla, 0.06);
 box(0.08,2.6,BD, mat.glass, LX,0.8,0, ysla, 0.02);
 box(0.3,1.0,BD, mat.terracotta, LX,3.4,0, ysla, 0.06);
 for(const z of [-5.85,-3,0,3,5.85]) box(0.14,2.6,0.1, mat.darkWood, LX,0.8,z, ysla, 0.02);
-const yslaTex = textTex('Casa Ysla',{w:1400,h:175,bg:'#c8694a',fg:'#fff6e8',font:'italic 700 120px Georgia'});
+const yslaTex = textTex('R’SPIRO',{w:1400,h:175,bg:'#c8694a',fg:'#fff6e8',font:'italic 700 120px Georgia'});
 sign(6.4,0.7, yslaTex, 0,3.85,FZ+0.33, 0, ysla, 0.55);
 sign(6,0.6, yslaTex, Y0-0.04,3.85,0, -Math.PI/2, ysla, 0.55);
 const yRoof = new THREE.Group(); ysla.add(yRoof);
@@ -454,7 +454,7 @@ box(7.7,0.08,1.0, M(0xf4f1ea,{r:.3}), 0.2,1.18,-4.6, ysla, 0.02);
 box(1.1,0.65,0.6, mat.metal, -2.2,1.26,-4.7, ysla, 0.08);
 box(1.6,0.5,0.7, M(0xdff1f7,{r:.05,op:.5}), 2.2,1.26,-4.6, ysla, 0.04);
 for(let i=0;i<4;i++) box(0.25,0.12,0.25, M([0xd9a066,0xb5652f,0xf0d9a8,0x8a4f2a][i]), 1.75+i*0.3,1.3,-4.6, ysla, 0.05);
-sign(4.2,1.6, tex(840,320,(g,w,h)=>{ g.fillStyle='#24302a'; g.fillRect(0,0,w,h); g.fillStyle='#f6eedd'; g.font='italic 700 54px Georgia'; g.textAlign='center'; g.fillText('Casa Ysla',w/2,64); g.font='400 34px Georgia'; g.textAlign='left'; ['Café de especialidad','Tostadas y bollería','Zumos naturales','Para llevar'].forEach((t,i)=> g.fillText('· '+t, 60+(i%2)*400, 150+Math.floor(i/2)*90)); }), 0.2,2.7,-BD/2+0.31, 0, ysla, 0.45);
+sign(4.2,1.6, tex(840,320,(g,w,h)=>{ g.fillStyle='#24302a'; g.fillRect(0,0,w,h); g.fillStyle='#f6eedd'; g.font='italic 700 54px Georgia'; g.textAlign='center'; g.fillText('R’SPIRO',w/2,64); g.font='400 34px Georgia'; g.textAlign='left'; ['Café recién molido','Bollería y bocadillos','Piononos de Casa Ysla','Para llevar'].forEach((t,i)=> g.fillText('· '+t, 60+(i%2)*400, 150+Math.floor(i/2)*90)); }), 0.2,2.7,-BD/2+0.31, 0, ysla, 0.45);
 box(2.6,0.08,0.35, mat.darkWood, -4.4,2.3,-5.6, ysla, 0.02);
 for(let i=0;i<5;i++) cyl(0.1,0.08,0.2, M([0xffffff,0xc8694a,0x3d6b4f][i%3]), -5.3+i*0.45,2.38,-5.55, ysla, 10);
 const yChair = M(0x3d6b4f,{r:.6});
@@ -566,7 +566,7 @@ box(3.8,0.35,1.0, mat.teal, 0,2.5,0.05, lock, 0.08);
 sign(3.4,0.3, textTex('PIDE Y RECOGE',{w:1024,h:100,bg:'#00a19a',fg:'#fff',font:'700 70px Helvetica'}), 0,2.67,0.56, 0, lock, 0.6);
 
 // =====================================================================
-// ZONA · Parque infantil (entre los lavados y la terraza de Casa Ysla)
+// ZONA · Parque infantil (entre los lavados y la terraza de R’SPIRO)
 // =====================================================================
 const park = zone('park', -5, -29);
 const PY = 0.12;
@@ -577,7 +577,7 @@ const fenceMat = M(0xffffff,{r:.6});
 function fenceLine(x1,z1,x2,z2){ const len=Math.hypot(x2-x1,z2-z1), n=Math.max(1,Math.floor(len/0.8)); const ang=Math.atan2(x2-x1,z2-z1);
   for(const y of [0.75,0.35]){ const r=box(0.08,0.08,len, fenceMat, (x1+x2)/2,PY+y,(z1+z2)/2, park, 0.02); r.rotation.y=ang; }
   for(let i=0;i<=n;i++){ const t=i/n; box(0.1,0.95,0.1, fenceMat, x1+(x2-x1)*t,PY,z1+(z2-z1)*t, park, 0.03); } }
-// valla cerrada hacia el lavado; puerta hacia la terraza de Casa Ysla y otra hacia la acera
+// valla cerrada hacia el lavado; puerta hacia la terraza de R’SPIRO y otra hacia la acera
 fenceLine(-5.9,-6.9,-5.9,6.9); fenceLine(-5.9,-6.9,5.9,-6.9); fenceLine(-5.9,6.9,-1,6.9); fenceLine(1.2,6.9,5.9,6.9); fenceLine(5.9,-6.9,5.9,-1.5); fenceLine(5.9,1.5,5.9,6.9);
 const tw = new THREE.Group(); tw.position.set(-2.6,PY,-3.5); park.add(tw);
 for(const [x,z] of [[-0.9,-0.9],[0.9,-0.9],[-0.9,0.9],[0.9,0.9]]) box(0.18,2.9,0.18, M(C.blue), x,0,z, tw, 0.04);
@@ -794,21 +794,21 @@ nl(0xffd59a, -5,4,-29, 30, 16);
 const bothRoofs = [yRoof, cRoof];
 const INFO = {
   surt:{n:'Surtidores Moeve', p:[16,7,-2], t:[16,1,-2], z:2.6, roof:surtRoof,
-    d:'Seis surtidores en dos islas, nada más entrar y delante de la tienda. En todas las estaciones Moeve hay personal en el surtidor: no tienes ni que bajarte del coche.', l:['Te atiende una persona en cada isla: reposta por ti y te da de alta en gow en 30 segundos','Te cuenta qué hay hoy en Casa Ysla y en el lavado','Pago desde el móvil, sin pasar por caja'], a:'Surtidor 3 · Lucía te atiende. ¿Pago con gow?', b:'Pagar'},
+    d:'Seis surtidores en dos islas, nada más entrar y delante de la tienda. En todas las estaciones Moeve hay personal en el surtidor: no tienes ni que bajarte del coche.', l:['Te atiende una persona en cada isla: reposta por ti y te da de alta en gow en 30 segundos','Te cuenta qué hay hoy en R’SPIRO y en el lavado','Pago desde el móvil, sin pasar por caja'], a:'Surtidor 3 · Lucía te atiende. ¿Pago con gow?', b:'Pagar'},
   ev:{n:'Supercargadores', p:[-25.5,5.8,-2], t:[-25.5,1,-2], z:2.6,
-    d:'Seis puntos de carga ultrarrápida bajo una pérgola de placas solares, al lado de la salida.', l:['Mientras carga, café en Casa Ysla','El parque queda al otro lado del pasillo'], a:'Punto 4 libre. Llegas en 4 min', b:'Reservar punto'},
-  ysla:{n:'Casa Ysla', p:[11,6.5,-29], t:[10,1,-28], z:3.0, roof:bothRoofs, dir:[-0.5,1.6,1],
-    d:'Cafetería en el mismo edificio que la tienda. Los ventanales y la terraza dan al parque.', l:['Solo una línea en el suelo la separa de Moeve x Carrefour Express','Barra, vitrina y carta','5 mesas dentro, barra junto al ventanal y 3 mesas en la terraza','Salida de emergencia al patio trasero'], a:'Café + tostada para recoger a las 10:15', b:'Pedir'},
+    d:'Seis puntos de carga ultrarrápida bajo una pérgola de placas solares, al lado de la salida.', l:['Mientras carga, café en R’SPIRO','El parque queda al otro lado del pasillo'], a:'Punto 4 libre. Llegas en 4 min', b:'Reservar punto'},
+  ysla:{n:'R’SPIRO · sabor local', p:[11,6.5,-29], t:[10,1,-28], z:3.0, roof:bothRoofs, dir:[-0.5,1.6,1],
+    d:'La cafetería de Moeve, en el mismo edificio que la tienda, con dulces de un obrador de la zona: aquí, los piononos de Casa Ysla. Los ventanales y la terraza dan al parque.', l:['Solo una línea en el suelo la separa de Moeve x Carrefour Express','Barra, vitrina y carta','5 mesas dentro, barra junto al ventanal y 3 mesas en la terraza','Salida de emergencia al patio trasero'], a:'Café + pionono para recoger a las 10:15', b:'Pedir'},
   park:{n:'Parque infantil', p:[-5,4.5,-29], t:[-5,1,-29], z:3.2,
-    d:'Zona vallada con tobogán, columpios, balancín y arenero, al lado de la terraza de Casa Ysla.', l:['Puerta directa a la terraza','Banco para los padres'], a:'Parada en familia: café, parque y carga', b:'Ver ruta'},
+    d:'Zona vallada con tobogán, columpios, balancín y arenero, al lado de la terraza de R’SPIRO.', l:['Puerta directa a la terraza','Banco para los padres'], a:'Parada en familia: café, parque y carga', b:'Ver ruta'},
   cf:{n:'Moeve x Carrefour Express', p:[23.5,6.5,-29], t:[23.5,1,-28], z:3.0, roof:bothRoofs, dir:[0.8,1.5,1],
-    d:'La tienda de la estación: aquí se paga el combustible y se hace la compra. Comparte edificio con Casa Ysla.', l:['Neveras, tres pasillos, frutería y caja','Taquillas «Pide y recoge» junto a la puerta','Ventanilla 24 h mirando a los surtidores','Puerta de empleados en el lateral de servicio'], a:'Tu pedido estará en 10 min. ¿Te lo reservo?', b:'Reservar'},
+    d:'La tienda de la estación: aquí se paga el combustible y se hace la compra. Comparte edificio con R’SPIRO.', l:['Neveras, tres pasillos, frutería y caja','Taquillas «Pide y recoge» junto a la puerta','Ventanilla 24 h mirando a los surtidores','Puerta de empleados en el lateral de servicio'], a:'Tu pedido estará en 10 min. ¿Te lo reservo?', b:'Reservar'},
   v24:{n:'Ventanilla 24 h', p:[28.4,3.2,-21.6], t:[27,1.5,-23], z:5.5,
     d:'De noche la tienda cierra y se atiende desde esta ventanilla, de cara a los surtidores. Repostas y pagas, o compras algo, sin entrar.', l:['Timbre y repisa exterior','Se ve desde todas las islas de repostaje'], a:'Pedido listo en la ventanilla · código 3150', b:'Ver pedido'},
   lock:{n:'Pide y recoge', p:[19.4,4.4,-22.4], t:[21.4,1.2,-22.4], z:5,
     d:'Taquillas junto a la puerta de la tienda, abiertas las 24 horas. Recoges con el código de la app sin hacer cola.', l:[], a:'Taquilla 7 · código 4821', b:'Abrir'},
   parking:{n:'Aparcamiento', p:[-11,4.4,-2.2], t:[-7,0,-6], z:2.1,
-    d:'14 plazas en dos filas a lo ancho, justo antes de la salida, y 3 plazas para personas con movilidad reducida en paralelo, pegadas a la acera del parque y de Casa Ysla.', l:['Las plazas PMR son las más cercanas al edificio','Señal vertical en cada plaza PMR','Pérgola solar: sombra para el coche y energía para la estación'], a:'Plaza PMR libre junto a la entrada', b:'Cómo llegar'},
+    d:'14 plazas en dos filas a lo ancho, justo antes de la salida, y 3 plazas para personas con movilidad reducida en paralelo, pegadas a la acera del parque y de R’SPIRO.', l:['Las plazas PMR son las más cercanas al edificio','Señal vertical en cada plaza PMR','Pérgola solar: sombra para el coche y energía para la estación'], a:'Plaza PMR libre junto a la entrada', b:'Cómo llegar'},
   wash:{n:'Túneles de lavado', p:[-22.8,6.6,-34], t:[-22.8,1,-32], z:2.6,
     d:'Dos túneles automáticos. Se entra por el acceso de los lavados y se sale directo al carril que lleva a la salida.', l:['Reserva de hora en la app','Aviso cuando te toca entrar','Placas solares en la cubierta: la energía del lavado sale del techo'], a:'Túnel 2 libre a las 10:40. ¿Te lo reservo?', b:'Reservar'},
   hand:{n:'Lavado a mano', p:[-22.8,5.2,-22.5], t:[-22.8,1,-22.5], z:3.0, roof:handRoof,
@@ -816,7 +816,7 @@ const INFO = {
   heavyfuel:{n:'Energía para pesados', p:[18,9.5,-67], t:[18,1,-67], z:2.1, roof:hvRoof,
     d:'Marquesina alta para camiones y autobuses, en el patio trasero. Entran por la misma entrada que los coches, suben por su carril a la derecha y salen por detrás del lavado.', l:['HVO (diésel renovable) para profesionales: sirve para los motores actuales','Surtidor de hidrógeno instalado pero fuera de servicio hasta que haya flota de H₂','Depósito de hidrógeno vallado, listo para conectar','Personal de Moeve también en esta isla'], a:'Isla HVO libre en 3 min. ¿Te la reservo?', b:'Reservar'},
   rest:{n:'Área de descanso', p:[1,6.8,-54], t:[1,1,-54], z:2.8, roof:restRoof,
-    d:'Para conductores profesionales y viajeros de autobús: la parada obligatoria de 30 minutos se convierte en un rato que apetece alargar.', l:['Cuatro duchas, taquillas y lavandería','Sofás, comida caliente 24 h y pantalla con las salidas','Camino directo a Casa Ysla y a la tienda'], a:'Ducha 2 libre en 5 min · código 7314', b:'Reservar ducha'},
+    d:'Para conductores profesionales y viajeros de autobús: la parada obligatoria de 30 minutos se convierte en un rato que apetece alargar.', l:['Cuatro duchas, taquillas y lavandería','Sofás, comida caliente 24 h y pantalla con las salidas','Camino directo a R’SPIRO y a la tienda'], a:'Ducha 2 libre en 5 min · código 7314', b:'Reservar ducha'},
   bus:{n:'Dársenas de autobús', p:[21,6,-51.4], t:[20,1,-51.4], z:2.3,
     d:'Dos dársenas para autobuses de largo recorrido junto a la acera. Los viajeros bajan a cubierto y tienen el área de descanso, el café y la tienda a pocos pasos.', l:['Marquesina con banco','Pantalla de salidas dentro del área de descanso','Acuerdos con operadoras de autobús para que la parada sea aquí'], a:'Tu autobús sale en 28 min · café para llevar listo', b:'Pedir'},
   trucks:{n:'Camiones', p:[-23.5,7,-66], t:[-23.5,1,-66], z:1.7,
