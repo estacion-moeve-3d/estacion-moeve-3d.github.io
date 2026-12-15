@@ -696,7 +696,6 @@ const hvRoof = new THREE.Group(); hv.add(hvRoof);
 box(24,0.9,13, mat.white, 0,6.2,0, hvRoof, 0.2);
 box(24.2,0.42,13.2, mat.teal, 0,6.45,0, hvRoof, 0.12);
 for(const x of [-9,-3,3,9]) for(const z of [-4,0,4]) box(2.4,0.05,0.6, emis(0xfff7e8,0.9), x,6.15,z, hvRoof, 0.02);
-solarArray(hvRoof,-11.5,11.5,-6.2,6.2,6.9,{rowD:2.0,gap:0.25,tilt:0.1});
 const hvTex = textTex('moeve · pesados',{w:1400,h:260,bg:'#00a19a',fg:'#ffffff',font:'800 150px Helvetica'});
 sign(8,1.3, hvTex, 0,6.65,6.62, 0, hvRoof, 0.6); sign(8,1.3, hvTex, 12.12,6.65,0, Math.PI/2, hvRoof, 0.6);
 const hvoScreen = tex(256,256,(g)=>{ g.fillStyle='#0f2a1f'; g.fillRect(0,0,256,256); g.fillStyle='#7ee08a'; g.font='800 64px Helvetica'; g.textAlign='center'; g.fillText('HVO',128,100); g.font='500 28px Helvetica'; g.fillStyle='#cfe9d4'; g.fillText('diésel renovable',128,150); g.fillText('pago gow',128,195); });
