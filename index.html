@@ -11,6 +11,10 @@
   #labels.off{opacity:0}
   #labels.off .hs{pointer-events:none}
   .hs{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent}
+  .hs{border:0;padding:0;background:none;font:inherit}
+  #zones .it{width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left}
+  button:focus-visible{outline:3px solid #0b6fd6;outline-offset:2px}
+  #fallo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,calc(100% - 40px));box-sizing:border-box;padding:18px 20px;border-radius:16px;background:rgba(255,255,255,.95);color:#222;font-size:15px;line-height:1.45}
   .hs .num{width:26px;height:26px;border-radius:50%;background:#00a19a;color:#fff;border:2.5px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,.35);font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;transition:transform .15s,background .15s;box-sizing:border-box}
   .hs.g2 .num{background:#2f7fd0} .hs.g3 .num{background:#e08a1e}
   .hs .tip{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);background:rgba(22,26,34,.88);color:#fff;font-size:12px;padding:4px 10px;border-radius:999px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .15s}
@@ -49,6 +53,7 @@
   #bBack{display:none}
   #hint{position:absolute;left:26px;bottom:28px;font-size:12px;color:#3a3a40;opacity:.7;pointer-events:none}
   body.night #hint{color:#ddd}
+  @media (max-height:760px){#hint{display:none}}
   @media (max-width:700px){
     #title{left:14px;top:12px;right:14px}
     #title h1{font-size:18px}
@@ -71,9 +76,10 @@
 <body>
 <canvas id="c"></canvas>
 <div id="labels"></div>
+<div id="fallo" role="alert" hidden></div>
 <div id="title"><h1>Estación Moeve</h1><p>Prototipo 3D · TE4 · parada premium para coches, camiones y autobuses</p><p id="solar"></p><p class="disc">Proyecto académico de estudiantes (caso Moeve, ESIC). No es oficial ni está vinculado a Moeve, Carrefour ni Casa Ysla. R’SPIRO es la cafetería de Moeve; el obrador local es un ejemplo. Precios y datos inventados.</p></div>
 <div id="zones"><button class="x" aria-label="Cerrar">✕</button></div>
-<div id="card"><h2></h2><p></p><ul></ul><div class="app"><div class="hd">APP GOW</div><div class="msg"></div><span class="btn"></span></div></div>
+<div id="card" role="region" aria-live="polite" aria-label="Zona"><h2></h2><p></p><ul></ul><div class="app"><div class="hd">APP GOW</div><div class="msg"></div><span class="btn"></span></div></div>
 <div id="bar">
   <button id="bZones">☰ Zonas</button>
   <button id="bBack">← Vista general</button>
@@ -82,13 +88,18 @@
 </div>
 <div id="hint">Pincha en un número, en la lista o en el propio edificio para acercarte</div>
 
+<script>
+/* Si la librería 3D no carga o el equipo no tiene WebGL, se explica en vez de dejar la pantalla vacía */
+function falla3D(t){if(window.__listo)return;var f=document.getElementById('fallo');f.textContent=t;f.hidden=false;document.getElementById('bar').style.display='none';document.getElementById('zones').style.display='none';document.getElementById('hint').style.display='none'}
+addEventListener('error',function(e){if(e.target&&e.target.tagName==='SCRIPT')falla3D('No se ha podido cargar el modelo 3D. Comprueba la conexión y recarga la página.');else if(/webgl/i.test(e.message||''))falla3D('Este navegador no puede mostrar gráficos 3D (WebGL). Prueba con otro navegador o equipo.')},true);
+</script>
 <script type="importmap">
 {"imports":{
   "three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
   "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
 }}
 </script>
-<script type="module">
+<script type="module" onerror="falla3D('No se ha podido cargar el modelo 3D. Comprueba la conexión y recarga la página.')">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -236,10 +247,6 @@ function solarArray(parent,x0,x1,z0,z1,y,{tilt=0.22,rowD=1.7,gap=0.45}={}){
   }
 }
 
-// =====================================================================
-// Base y suelo: cada superficie a su altura, sin planos superpuestos
-//   hormigón 0 · carretera 0.03 · asfalto 0.04 · placa cargadores 0.06 · placas lavado 0.07 · césped 0.12
-// =====================================================================
 // =====================================================================
 // Base y suelo: cada superficie a su altura, sin planos superpuestos
 //   hormigón 0 · carretera 0.03 · asfalto 0.04 · placa cargadores 0.06 · placas lavado 0.07 · césped 0.12
@@ -875,9 +882,9 @@ GROUPS.forEach(([title,g,ids])=>{
   const h = document.createElement('h3'); h.textContent = title; zonesEl.appendChild(h);
   ids.filter(id=>INFO[id]).forEach(id=>{
     const s = INFO[id]; s.v = new THREE.Vector3(...s.p); s.num = ++nZone;
-    const el = document.createElement('div'); el.className = 'hs g'+g; el.innerHTML = `<div class="tip">${s.n}</div><div class="num">${s.num}</div>`;
+    const el = document.createElement('button'); el.type = 'button'; el.tabIndex = -1; el.setAttribute('aria-hidden','true'); el.className = 'hs g'+g; el.innerHTML = `<div class="tip">${s.n}</div><div class="num">${s.num}</div>`;
     el.onclick = ()=> focus(id); labels.appendChild(el); s.el = el;
-    const it = document.createElement('div'); it.className = 'it g'+g; it.innerHTML = `<b>${s.num}</b><span>${s.n}</span>`;
+    const it = document.createElement('button'); it.type = 'button'; it.className = 'it g'+g; it.innerHTML = `<b>${s.num}</b><span>${s.n}</span>`;
     it.onclick = ()=>{ focus(id); if(mobile()) zonesEl.classList.remove('open'); }; zonesEl.appendChild(it); s.it = it;
     if(matchMedia('(hover:hover)').matches){
       el.onmouseenter = ()=> it.classList.add('hl'); el.onmouseleave = ()=> it.classList.remove('hl');
@@ -887,7 +894,7 @@ GROUPS.forEach(([title,g,ids])=>{
 });
 // por si alguna zona no está en los grupos
 Object.entries(INFO).forEach(([id,s])=>{ if(s.el) return; s.v = new THREE.Vector3(...s.p); s.num = ++nZone;
-  const el = document.createElement('div'); el.className='hs'; el.innerHTML = `<div class="tip">${s.n}</div><div class="num">${s.num}</div>`; el.onclick = ()=> focus(id); labels.appendChild(el); s.el = el; });
+  const el = document.createElement('button'); el.type = 'button'; el.className='hs'; el.innerHTML = `<div class="tip">${s.n}</div><div class="num">${s.num}</div>`; el.onclick = ()=> focus(id); labels.appendChild(el); s.el = el; });
 document.getElementById('bZones').onclick = ()=>{ zonesEl.classList.toggle('open'); };
 zonesEl.querySelector('.x').onclick = ()=> zonesEl.classList.remove('open');
 
@@ -987,6 +994,7 @@ function resize(){
   renderer.setSize(w,h,false); composer.setSize(w,h);
 }
 addEventListener('resize', resize); resize();
+window.__listo = true;
 
 const clock = new THREE.Clock();
 const tmp = new THREE.Vector3();
