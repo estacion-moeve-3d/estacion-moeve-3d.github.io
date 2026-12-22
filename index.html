@@ -73,7 +73,7 @@
     #bZones{display:inline-block}
     #card{left:10px;right:10px;top:auto;bottom:74px;width:auto;max-height:46%;overflow:auto;padding:14px 14px 12px;box-sizing:border-box}
     #card h2{font-size:16px} #card p{font-size:13px} #card ul{font-size:12px;margin-bottom:10px}
-    #bar{bottom:16px;width:calc(100% - 20px);justify-content:center}
+    #bar{bottom:16px;width:calc(100% - 20px);justify-content:center;flex-wrap:wrap}
     #bar{gap:6px} #bar button,#bar a{padding:10px 12px;font-size:12.5px;white-space:nowrap}
     #hint{display:none}
     body.zoomed #bRot{display:none}
@@ -93,6 +93,7 @@
   <button id="bBack">← Vista general</button>
   <button id="bNight">Noche</button>
   <button id="bRot">Girar</button>
+  <button id="bTour">Visita guiada</button>
   <a href="app/" target="_blank" rel="noopener">Probar la app</a>
 </div>
 <div id="hint">Pincha en un número, en la lista o en el propio edificio para acercarte</div>
@@ -111,6 +112,8 @@ addEventListener('error',function(e){if(e.target&&e.target.tagName==='SCRIPT')fa
 <script type="module" onerror="falla3D('No se ha podido cargar el modelo 3D. Comprueba la conexión y recarga la página.')">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
@@ -122,6 +125,7 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 // Renderer, escena, cámara
 // =====================================================================
 const canvas = document.getElementById('c');
+const calma = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const renderer = new THREE.WebGLRenderer({canvas, antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true;
@@ -179,7 +183,9 @@ function nl(color, x,y,z, i, d, day=0){ const p = new THREE.PointLight(color, 0,
 // =====================================================================
 // Helpers
 // =====================================================================
-const M = (color, o={}) => new THREE.MeshStandardMaterial({
+const _mats = new Map();   // el mismo color y acabado comparten material: así luego se pueden agrupar las piezas
+const M = (color, o={}) => { const k = color+JSON.stringify(o); if(!_mats.has(k)) _mats.set(k, nuevoM(color,o)); return _mats.get(k); };
+const nuevoM = (color, o) => new THREE.MeshStandardMaterial({
   color, roughness:o.r ?? 0.65, metalness:o.m ?? 0,
   transparent:o.op !== undefined, opacity:o.op ?? 1, flatShading:!!o.flat, depthWrite:o.op === undefined
 });
@@ -326,6 +332,8 @@ hatchTex.wrapS = hatchTex.wrapT = THREE.RepeatWrapping;
 // =====================================================================
 // Coches, personas, árboles, farolas
 // =====================================================================
+// Los coches y árboles buenos vienen de modelos/vehiculos.glb (hecho con Blender). Mientras carga, o si falla, se ven estos sencillos.
+const cochesSimples = [], arbolesSimples = [];
 function car(color, x, z, rot=0, parent=scene, y=0.04){
   const g = new THREE.Group();
   const paint = M(color,{r:.25,m:.35});
@@ -337,7 +345,7 @@ function car(color, x, z, rot=0, parent=scene, y=0.04){
     w.rotation.z = Math.PI/2; w.position.set(sx,0.37,sz); w.castShadow = true; g.add(w);
   }
   for(const sx of [-0.6,0.6]){ box(0.42,0.12,0.06, emis(0xfff6dd,0.8), sx,0.68,2.14, g, 0.02); box(0.42,0.12,0.06, emis(0xff3b30,0.6), sx,0.68,-2.14, g, 0.02); }
-  g.position.set(x,y,z); g.rotation.y = rot; parent.add(g); return g;
+  g.position.set(x,y,z); g.rotation.y = rot; parent.add(g); cochesSimples.push([g,color]); return g;
 }
 function person(x,z,color,parent=scene,y=0){ const g=new THREE.Group(); g.position.set(x,y,z); parent.add(g);
   const b=new THREE.Mesh(new THREE.CapsuleGeometry(0.24,0.75,4,10), M(color)); b.position.y=0.65; b.castShadow=true; g.add(b);
@@ -345,7 +353,7 @@ function person(x,z,color,parent=scene,y=0){ const g=new THREE.Group(); g.positi
 function tree(x,z,s=1,parent=scene,y=0){ const g=new THREE.Group(); g.position.set(x,y,z); g.scale.setScalar(s); parent.add(g);
   cyl(0.15,0.22,1.6, mat.trunk, 0,0,0, g, 8);
   const a=new THREE.Mesh(new THREE.IcosahedronGeometry(1.25,0), mat.leaf); a.position.set(0,2.4,0); a.castShadow=true; g.add(a);
-  const b=new THREE.Mesh(new THREE.IcosahedronGeometry(0.85,0), mat.leaf2); b.position.set(0.45,3.2,0.3); b.castShadow=true; g.add(b); }
+  const b=new THREE.Mesh(new THREE.IcosahedronGeometry(0.85,0), mat.leaf2); b.position.set(0.45,3.2,0.3); b.castShadow=true; g.add(b); arbolesSimples.push(g); }
 // operario Moeve: uniforme teal, gorra azul y banda reflectante
 function operario(x,z,parent=scene,y=0,rot=0){ const g=person(x,z,0x00a19a,parent,y); g.rotation.y=rot;
   const cap=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.21,0.13,14), M(C.navy)); cap.position.y=1.6; g.add(cap);
@@ -353,6 +361,14 @@ function operario(x,z,parent=scene,y=0,rot=0){ const g=person(x,z,0x00a19a,paren
   const band=new THREE.Mesh(new THREE.CylinderGeometry(0.255,0.255,0.08,14), emis(0xf3e04a,0.35)); band.position.y=0.92; g.add(band);
   return g; }
 // camión: tractora + semirremolque (16,5 m), mira hacia +z local
+new GLTFLoader().loadAsync('modelos/vehiculos.glb').then(({scene:g})=>{
+  const tipos = ['berlina','compacto','suv'].map(n=>g.getObjectByName(n)), arbol = g.getObjectByName('arbol'), pinturas = new Map();
+  g.traverse(o=>{ if(!o.isMesh) return; o.castShadow = o.receiveShadow = true; const m=o.material; if(m.emissive && m.emissive.getHex() && !glowMats.includes(m)){ m.userData.base = 0.7; glowMats.push(m); } });
+  cochesSimples.forEach(([grupo,color],i)=>{ grupo.clear(); const c = tipos[(i*7+1)%3].clone();
+    c.traverse(o=>{ if(o.isMesh && o.material.name==='pintura'){ if(!pinturas.has(color)){ const m=o.material.clone(); m.color.set(color); pinturas.set(color,m); } o.material = pinturas.get(color); } }); grupo.add(c); });
+  arbolesSimples.forEach((grupo,i)=>{ grupo.clear(); const a = arbol.clone(); a.rotation.y = i*2.1; grupo.add(a); });
+  applyMode();
+}).catch(()=> console.warn('No se han podido cargar los coches modelados')).finally(()=> fusionar());
 function truck(color, x, z, rot=0, parent=scene, y=0.04, label=null){
   const g = new THREE.Group(); const paint = M(color,{r:.3,m:.3});
   box(2.2,0.35,16.2, mat.darkMetal, 0,0.6,0, g, 0.05);
@@ -406,7 +422,7 @@ for(const iz of [-2.75,2.75]){ box(17,0.25,1.5, M(0xd8d2ca), 0,0.04,iz, surt, 0.
 car(0xd9dde2, 5,-1.0, -Math.PI/2, surt);
 car(0x9c2b2b, -5,1.05, -Math.PI/2, surt);
 car(0x3b6ea5, 0,4.7, -Math.PI/2, surt);
-person(-2.4,-4.3,0x3b5998,surt,0.04);
+person(-6.6,-3.75,0x3b5998,surt,0.04);
 operario(3.8,-1.9,surt,0.04,Math.PI); operario(-6.4,1.95,surt,0.04,0); operario(1.6,3.5,surt,0.04,0);
 nl(0xfff2dd, 10,4.5,-2, 60, 14); nl(0xfff2dd, 22,4.5,-2, 60, 14);
 const totem = new THREE.Group(); totem.position.set(21.6,0.04,15.6); scene.add(totem);
@@ -738,8 +754,6 @@ sbox(2.4, 0.13, 3.5, M(0xdcd5cb,{r:.9}), 2,0,-45.75);                // paso pea
 for(const x of [-30,-22,-14,-7,10,24,31]) tree(x,-45.8,0.75,scene,0.12);
 for(const x of [22,0,-22]) mark(1.2,2.4, x,-81.5, arrowMat, scene, 0.04, Math.PI/2);   // pasillo de maniobra del fondo
 for(const z of [-63.5,-70.5]) mark(1.2,2.4, 4,z, arrowMat, scene, 0.04, Math.PI/2);
-truck(0x7b5ea7, 39.4,-12, Math.PI, scene, 0.04);                     // entrando
-coach(0x3b6ea5, -39.8,-20, 0, scene, 0.04, 'Madrid – Granada');      // saliendo por detrás del lavado
 
 // ---------- Energía para pesados: HVO hoy, hidrógeno preparado
 const hv = zone('heavyfuel', 18, -67);
@@ -834,11 +848,68 @@ nl(0xfff1d6, -23.5,6,-66, 50, 22);
 // patio de servicio detrás del edificio: contenedores
 for(const [x,c] of [[24,0x3d6b4f],[25.6,0x2f6fd0],[27.2,0xf3c13a]]) box(1.3,1.3,1.0, M(c,{r:.6}), x,0,-41.8, scene, 0.08);
 lamp(-43.6,16.2); lamp(-35.8,-38); lamp(-35.8,-8); lamp(34.7,-43); lamp(-12,16.2); lamp(6,16.2); lamp(18,16.2);
+// =====================================================================
+// Circulación: cada vehículo hace una visita completa siguiendo las flechas del suelo y vuelve a empezar
+//   tramos: {p: puntos [x,z], atras: marcha atrás, para: segundos parado al final, zona: qué está haciendo}
+// =====================================================================
+const vehiculos = [];
+function ruta(g, largo, vel, espera, tramos){
+  tramos.forEach(q=>{ q.c = new THREE.CatmullRomCurve3(q.p.map(([x,z])=>new THREE.Vector3(x,0,z)), false, 'centripetal'); q.c.arcLengthDivisions = 400; q.l = q.c.getLength(); });
+  g.visible = false; vehiculos.push({g, largo, vel, espera, tramos, i:0, s:0, v:0, t:espera, fuera:true, dir:new THREE.Vector3(0,0,1)});
+}
+const LLEGA = [[42,20],[35,20],[30.2,18.6],[28.4,14.5],[28.4,8]], SALE = [[-33,8],[-33.6,14],[-36.5,19],[-42,20]];
+ruta(car(0xe8b23a,0,0), 4.4, 6.5, 1, [        // repostar
+  {p:[...LLEGA,[28.4,0],[26.6,-5.4],[22,-7.1],[16,-7.1]], para:8},
+  {p:[[16,-7.1],[8,-7.1],[1,-6.6],[-2.6,-3],[-3,3],[-4.4,10],[-10,13],[-24,13],[-30.5,13.6],[-34.5,17],[-38,19.6],[-42,20]]}]);
+ruta(car(0x8fb7c9,0,0), 4.4, 6.5, 9, [        // cargar: entra de frente y sale marcha atrás
+  {p:[...LLEGA,[28.4,-8],[26.4,-13.2],[21,-14.8],[0,-14.8],[-14,-14.8],[-18,-12.4],[-19.4,-7.6],[-21.4,-3.7],[-25.3,-3.35]], para:16},
+  {p:[[-25.3,-3.35],[-22,-3.5],[-19.6,-5.2],[-19,-9.5]], atras:true, para:.6},
+  {p:[[-19,-9.5],[-19,0],[-19.4,8],[-22.4,12.6],[-30,13.6],[-34.5,17],[-38,19.6],[-42,20]]}]);
+ruta(car(0xb8453a,0,0), 4.4, 6.5, 18, [       // lavar en el túnel 2
+  {p:[...LLEGA,[28.4,-8],[26.4,-13.2],[21,-14.8],[0,-14.8],[-9,-14.9],[-13,-17.4],[-13.9,-22],[-13.6,-27.6],[-15.2,-30.6],[-18.4,-31.05],[-22.8,-31.05]], para:8},
+  {p:[[-22.8,-31.05],[-29,-31.05],[-32,-29.6],[-33,-25.5],[-33,-10],...SALE]}]);
+ruta(truck(0x7b5ea7,0,0,0), 11, 5.5, 4, [     // camión: HVO en la marquesina de pesados y salida por detrás del lavado
+  {p:[[39.4,16],[39.4,0],[39.4,-40],[39.4,-54],[36.6,-61],[30,-63.5],[17,-63.5]], para:12},
+  {p:[[17,-63.5],[6,-63.6],[-1,-66],[-4.4,-72],[-8,-79],[-16,-81.5],[-32,-81.5],[-38,-79],[-39.8,-72],[-39.8,-40],[-39.8,-24],[-39.8,14]]}]);
+ruta(coach(0x3b6ea5,0,0,0,scene,0.04,'Madrid – Granada'), 9, 5.5, 26, [     // autobús: para en la dársena libre y sale por el patio de pesados
+  {p:[[39.4,16],[39.4,0],[39.4,-36],[38.6,-45],[35,-50.7],[29.5,-51.4]], para:14},
+  {p:[[29.5,-51.4],[25.8,-53.4],[21.6,-57],[15,-59],[9.5,-60.2],[4,-62.8],[-1,-66],[-4.4,-72],[-8,-79],[-16,-81.5],[-32,-81.5],[-38,-79],[-39.8,-72],[-39.8,-40],[-39.8,-24],[-39.8,14]]}]);
 const roadCars = [   // se circula por la derecha: el carril pegado a la estación va hacia la izquierda
-  {g:car(0x2c5aa0,-12,20.0,-Math.PI/2,scene,0.03), dir:-1, speed:6},
-  {g:car(0xf2f2f2,15,23.7,Math.PI/2,scene,0.03), dir:1, speed:5},
-  {g:car(0x333438,-18,23.7,Math.PI/2,scene,0.03), dir:1, speed:5}
+  {g:car(0x2c5aa0,-12,20.0,-Math.PI/2,scene,0.03), dir:-1, speed:6, v:6},
+  {g:car(0xf2f2f2,15,23.7,Math.PI/2,scene,0.03), dir:1, speed:5, v:5},
+  {g:car(0x333438,-18,23.7,Math.PI/2,scene,0.03), dir:1, speed:5, v:5}
 ];
+const _a = new THREE.Vector3(), _b = new THREE.Vector3();
+// ¿hay alguien delante? Se frena a tiempo en vez de atravesarlo
+function libre(yo, pos, dir, hueco){
+  for(const o of [...vehiculos, ...roadCars]){ if(o===yo || o.fuera) continue; _a.copy(o.g.position).sub(pos); _a.y = 0;
+    const frente = _a.dot(dir), lado = Math.sqrt(Math.max(0, _a.lengthSq()-frente*frente)); if(frente > 0 && frente - (o.largo||4.4)/2 < hueco && lado < 2.1) return false;
+    // en las incorporaciones cede el paso el último de la lista
+    if(o.tramos && o.v > .3 && vehiculos.indexOf(yo) > vehiculos.indexOf(o) && _a.length() < 5+(o.largo+(yo.largo||4))/2 && frente > -1 && o.dir.dot(dir) > -.2) return false; }   // solo cuenta quien va por su carril
+  return true;
+}
+function circular(dt){
+  for(const o of vehiculos){
+    if(o.t > 0){ o.t -= dt; o.v = 0; if(o.fuera && o.t <= 0){ _b.set(o.tramos[0].p[0][0],0,o.tramos[0].p[0][1]);
+        if(vehiculos.some(q=>q!==o && !q.fuera && q.g.position.distanceTo(_b) < 9) || roadCars.some(q=>q.g.position.distanceTo(_b) < 7)) o.t = 1; else { o.fuera = false; o.g.visible = true; } }
+      if(o.fuera) continue; }
+    const q = o.tramos[o.i], sig = q.atras ? -1 : 1;
+    if(o.t <= 0){
+      const falta = q.l - o.s, tope = Math.min(o.vel*(q.atras?.35:1), q.para || falta < 0 ? Math.sqrt(2*2.2*Math.max(0,falta))+.12 : o.vel);
+      const meta = q.atras || libre(o, o.g.position, o.dir, 3+o.largo/2+o.v*.55) ? tope : 0;
+      o.v += Math.max(-7*dt, Math.min(2.6*dt, meta-o.v)); o.s = Math.min(q.l, o.s + Math.max(0,o.v)*dt);
+    }
+    // la dirección sale de los dos ejes: así los largos giran como un camión
+    const e = o.largo*.3, at = (d,out)=>{ const u = d/q.l; q.c.getPointAt(Math.max(0,Math.min(1,u)), out); if(u<0||u>1){ q.c.getTangentAt(u<0?0:1,_c); out.addScaledVector(_c, u<0?d:d-q.l); } return out; };
+    at(o.s+e,_a); at(o.s-e,_b); o.dir.copy(_a).sub(_b).normalize().multiplyScalar(sig);
+    o.g.position.set((_a.x+_b.x)/2, 0.04, (_a.z+_b.z)/2); o.g.rotation.y = Math.atan2(o.dir.x, o.dir.z);
+    const ini = o.i===0 ? Math.min(1,o.s/3) : 1, fin = o.i===o.tramos.length-1 ? Math.min(1,(q.l-o.s)/3) : 1; o.g.scale.setScalar(Math.max(.001, Math.min(ini,fin)));
+    if(o.s >= q.l-.05 && o.t <= 0){ if(o.i < o.tramos.length-1){ o.t = q.para||0; o.i++; o.s = 0; o.v = 0; } else { o.i = 0; o.s = 0; o.fuera = true; o.g.visible = false; o.t = 4+Math.random()*6; } }
+  }
+  roadCars.forEach(c=>{ _b.set(c.dir,0,0); const meta = libre(c,c.g.position,_b,7) ? c.speed : 0; c.v += Math.max(-9*dt, Math.min(3*dt, meta-c.v)); c.g.position.x += c.dir*Math.max(0,c.v)*dt;
+    const f = Math.min(1,(SX-Math.abs(c.g.position.x))/2.5); c.g.scale.setScalar(Math.max(.001,f)); if(c.dir*c.g.position.x > SX-.1) c.g.position.x = -c.dir*(SX-.1); });
+}
+const _c = new THREE.Vector3();
 nl(0xffd59a, -5,4,-29, 30, 16);
 
 // =====================================================================
@@ -910,7 +981,7 @@ zonesEl.querySelector('.x').onclick = ()=> zonesEl.classList.remove('open');
 // =====================================================================
 // Cámara: vuelo a cada zona
 // =====================================================================
-let anim = null, current = null;
+let anim = null, current = null, visita = null;
 const ease = (k)=> k<.5 ? 4*k*k*k : 1-Math.pow(-2*k+2,3)/2;
 let viewOff = 0;
 let viewOffY = 0;
@@ -918,7 +989,7 @@ if(innerWidth > 700) viewOff = -120;
 function applyOffset(){ const w=innerWidth, h=innerHeight; if(viewOff || viewOffY) camera.setViewOffset(w,h,viewOff,viewOffY,w,h); else camera.clearViewOffset(); }
 function flyTo(t, zoom, dir=DIR, off=0, offY=0){
   const toT = new THREE.Vector3(...t);
-  anim = {t0:performance.now(), fromT:controls.target.clone(), toT, fromP:camera.position.clone(), toP:toT.clone().addScaledVector(dir.clone().normalize(), DIST), fromZ:camera.zoom, toZ:zoom, fromO:viewOff, toO:off, fromOY:viewOffY, toOY:offY};
+  anim = {ms:visita?2200:1100, t0:performance.now(), fromT:controls.target.clone(), toT, fromP:camera.position.clone(), toP:toT.clone().addScaledVector(dir.clone().normalize(), DIST), fromZ:camera.zoom, toZ:zoom, fromO:viewOff, toO:off, fromOY:viewOffY, toOY:offY};
 }
 const roofsOf = (s)=> [].concat(s.roof || []);
 function setRoofs(){ Object.values(INFO).forEach(s=> roofsOf(s).forEach(r=> r.visible = true)); if(current) roofsOf(INFO[current]).forEach(r=> r.visible = false); }
@@ -948,7 +1019,16 @@ function overview(){
   document.getElementById('bBack').style.display = 'none';
   document.getElementById('hint').style.display = '';
 }
-document.getElementById('bBack').onclick = overview;
+// Visita guiada: pasa por todas las zonas en el orden en que las usa un cliente
+const PASOS = ['surt','cf','v24','lock','ysla','park','parking','ev','wash','hand','rest','bus','heavyfuel','trucks'], PASO_MS = 7000;
+const bTour = document.getElementById('bTour');
+function paso(){ if(visita.i >= PASOS.length){ pararVisita(); overview(); return; } focus(PASOS[visita.i++]); bTour.textContent = `Parar visita · ${visita.i}/${PASOS.length}`; visita.t = setTimeout(paso, PASO_MS); }
+function pararVisita(){ if(!visita) return; clearTimeout(visita.t); visita = null; bTour.textContent = 'Visita guiada'; bTour.classList.remove('on'); }
+bTour.onclick = ()=>{ if(visita){ pararVisita(); return; } visita = {i:0}; bTour.classList.add('on'); controls.autoRotate = false; document.getElementById('bRot').classList.remove('on'); paso(); };
+controls.addEventListener('start', pararVisita);
+zonesEl.addEventListener('click', pararVisita, true); labels.addEventListener('click', pararVisita, true);
+addEventListener('keydown', e=>{ if(e.key==='Escape') pararVisita(); });
+document.getElementById('bBack').onclick = ()=>{ pararVisita(); overview(); };
 addEventListener('keydown', e=>{ if(e.key==='Escape') overview(); });
 
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
@@ -991,7 +1071,7 @@ function applyMode(){
   sun.intensity = night ? 0.35 : 2.2; sun.color.set(night ? 0x8fa6ff : 0xffdcb5);
   hemi.intensity = night ? 0.18 : 0.7;
   scene.environmentIntensity = night ? 0.12 : 0.4;
-  nightLights.forEach(l=> l.intensity = night ? l.userData.i*0.4 : l.userData.day);
+  nightLights.forEach(l=>{ l.intensity = night ? l.userData.i*0.4 : l.userData.day; l.visible = l.intensity > 0; });   // de día no cuestan nada
   glowMats.forEach(m=> m.emissiveIntensity = night ? m.userData.base*1.5 : m.userData.base);
   bloom.strength = night ? 0.45 : 0.2; bloom.threshold = night ? 0.8 : 0.95;
 }
@@ -1006,8 +1086,27 @@ function resize(){
   renderer.setSize(w,h,false); composer.setSize(w,h);
 }
 addEventListener('resize', resize); resize();
-window.__listo = true;
+window.__listo = true; window.__est = {renderer, vehiculos, circular};
 
+if(calma) for(let i=0;i<900;i++) circular(.05);   // con «reducir movimiento» los vehículos se ven colocados, sin moverse
+// Junta en una sola malla todas las piezas quietas que comparten material. Pasa de miles de dibujos por imagen a unos cientos.
+// Se respetan las zonas (para poder pinchar en ellas), los tejados que se ocultan y todo lo que se mueve.
+function fusionar(){
+  const sueltos = new Set([scene, ...Object.values(ZONES), ...Object.values(INFO).flatMap(roofsOf), ...brushes, ...topBrushes, ...seats, plank, ...vehiculos.map(v=>v.g), ...roadCars.map(c=>c.g)]);
+  scene.updateMatrixWorld(true); const lotes = new Map();
+  scene.traverse(o=>{ if(!o.isMesh || Array.isArray(o.material) || sueltos.has(o)) return;
+    let p = o.parent; while(!sueltos.has(p)) p = p.parent;
+    const k = p.uuid+o.material.uuid+o.castShadow+o.receiveShadow; if(!lotes.has(k)) lotes.set(k,{p,l:[]}); lotes.get(k).l.push(o); });
+  const inv = new THREE.Matrix4();
+  for(const {p,l} of lotes.values()){ if(l.length < 2) continue;
+    // los grupos ocultos o encogidos (vehículos que aún no han entrado) se miden respecto a su propio padre
+    const gs = l.map(o=>{ const m = o.matrix.clone(); for(let q=o.parent; q!==p; q=q.parent) m.premultiply(q.matrix);
+      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); for(const a of Object.keys(g.attributes)) if(!['position','normal','uv'].includes(a)) g.deleteAttribute(a);
+      if(!g.attributes.uv) g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2)); g.morphAttributes = {}; return g.applyMatrix4(m); });
+    const junta = mergeGeometries(gs.map(g=>{ g.clearGroups(); for(const a of ['position','normal','uv']){ const b=g.attributes[a]; if(b.isInterleavedBufferAttribute || !(b.array instanceof Float32Array) || b.normalized){ const f=new Float32Array(b.count*b.itemSize); for(let i=0;i<b.count;i++) for(let j=0;j<b.itemSize;j++) f[i*b.itemSize+j]=b.getComponent(i,j); g.setAttribute(a,new THREE.BufferAttribute(f,b.itemSize)); } } return g; }));
+    if(!junta) continue;
+    const m = new THREE.Mesh(junta, l[0].material); m.castShadow = l[0].castShadow; m.receiveShadow = l[0].receiveShadow; l.forEach(o=>o.removeFromParent()); p.add(m); }
+}
 const clock = new THREE.Clock();
 const tmp = new THREE.Vector3();
 function loop(){
@@ -1017,9 +1116,9 @@ function loop(){
   seats.forEach((s,i)=> s.rotation.z = Math.sin(t*2.2 + i*1.4)*0.45);
   plank.rotation.z = Math.sin(t*1.6)*0.25;
   chargerGlow.forEach((m,i)=> m.emissiveIntensity = (night?1.8:1.4) * (0.6 + 0.4*Math.sin(t*3 + i)));
-  roadCars.forEach(c=>{ c.g.position.x += c.dir*c.speed*dt; if(c.g.position.x > SX-2) c.g.position.x = -SX+2; if(c.g.position.x < -SX+2) c.g.position.x = SX-2; });
+  if(!calma) circular(dt);
   if(anim){
-    const raw = Math.min(1, (performance.now()-anim.t0)/1100); const k = ease(raw);
+    const raw = Math.min(1, (performance.now()-anim.t0)/(calma?1:anim.ms)); const k = ease(raw);
     viewOff = anim.fromO + (anim.toO-anim.fromO)*k; viewOffY = anim.fromOY + (anim.toOY-anim.fromOY)*k; applyOffset();
     controls.target.lerpVectors(anim.fromT, anim.toT, k);
     camera.position.lerpVectors(anim.fromP, anim.toP, k);
