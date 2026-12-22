@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>¿Te lo reservo? · Prototipo</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2300a19a'/><path d='M9 22V10h9v12M18 14h3v6' stroke='white' stroke-width='2.5' fill='none'/></svg>">
 <style>
 :root{--az:#0b3b63;--ve:#19b37a;--fo:#f4f6f8;--tx:#16222e;--gr:#66757f}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -29,6 +30,14 @@ button:disabled{opacity:.4;cursor:default}
 .paso i{width:12px;height:12px;border-radius:50%;background:var(--ve);margin-top:4px;flex:none}
 .negro{background:#0c1116;color:#fff;text-align:center;border-radius:18px;padding:44px 22px;margin-bottom:10px}
 .negro h2{font-size:20px;margin-bottom:10px}
+nav{display:flex;background:#fff;border-top:1px solid #dde3e8}
+nav button{margin:0;border-radius:0;background:none;color:var(--gr);font-size:12.5px;padding:13px 4px;border-top:3px solid transparent}
+nav button[aria-current=page]{color:var(--az);border-top-color:var(--ve)}
+.ia{display:inline-block;background:#e3f6ee;color:#0c6b48;font-size:11.5px;font-weight:600;border-radius:99px;padding:3px 10px;margin-bottom:8px}
+.fila{display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:9px 0;border-bottom:1px solid #edf0f3}.fila:last-child{border:0}
+.cifras{display:flex;gap:10px;margin-bottom:10px}.cifras .tarj{flex:1;margin:0}.cifras b{font-size:20px;color:var(--az);display:block}
+:focus-visible{outline:3px solid #ffb000;outline-offset:2px}
+footer a{color:var(--az)}
 footer{font-size:11.5px;color:var(--gr);text-align:center;max-width:380px}
 </style>
 </head>
@@ -36,60 +45,92 @@ footer{font-size:11.5px;color:var(--gr);text-align:center;max-width:380px}
 <div class="movil" role="application" aria-label="Prototipo de la app">
 <header><b>Moeve gow · prototipo</b><h1 id="titulo"></h1></header>
 <main id="vista" aria-live="polite"></main>
+<nav aria-label="Secciones"><button data-n="aviso">Reservar</button><button data-n="cuentas">Mis cuentas</button><button data-n="ajustes">Avisos y datos</button></nav>
 </div>
-<footer>Boceto académico del grupo para el TE4. No es una app oficial de Moeve. Datos, precios y horarios son ficticios.</footer>
+<footer>Boceto académico del grupo para el TE4. No es una app oficial de Moeve. Datos, precios y horarios son ficticios. <a href="../">Ver la estación en 3D</a></footer>
 <script>
 const carta=[
- ['cafe','Café con leche para recoger',1.60],
+ ['cafe','Café con leche',1.60],
+ ['dulce','Pionono del obrador local',1.90],
  ['boca','Bocadillo de la zona',3.90],
  ['lavado','Túnel de lavado',7.00],
  ['cargador','Supercargador, 25 minutos',0]];
-let elegido=new Set(['cafe']), permiso=true;
+const pedidos=(new URLSearchParams(location.search).get('z')||'').split(',');
+let elegido=new Set(carta.map(c=>c[0]).filter(k=>pedidos.includes(k)));
+const directo=elegido.size>0||pedidos.includes('pagar');
+if(!elegido.size&&!directo) elegido.add('cafe');
+// Matrícula y ubicación, apagadas de entrada. Marta activó los avisos antes.
+const cfg={avisos:true,lavado:true,ubicacion:false,matricula:false};
 const eur=n=>n.toFixed(2).replace('.',',')+' €';
 const total=()=>carta.filter(c=>elegido.has(c[0])).reduce((s,c)=>s+c[2],0);
+const comida=()=>['cafe','dulce','boca'].some(k=>elegido.has(k));
+const soloCarga=()=>elegido.has('cargador');
+const lista=()=>carta.filter(c=>elegido.has(c[0])).map(c=>`<div class="fila"><span>${c[1]}</span><span>${c[2]?eur(c[2]):'al acabar'}</span></div>`).join('');
+const interruptor=(k,txt)=>`<label class="op"><input type="checkbox" ${cfg[k]?'checked':''} onchange="cfg['${k}']=this.checked"><span>${txt}</span></label>`;
 const P={
- aviso:['¿Te lo reservo?',()=>`
-  <div class="tarj"><p><b>Marta, sueles parar los martes sobre las 8:10.</b></p><p>Tu estación de siempre está a 12 minutos.</p></div>
-  <div class="tarj"><p class="gr">¿Por qué ves esto? Usamos tus visitas anteriores y, si lo permites, tu ubicación. Puedes apagarlo cuando quieras.</p></div>
+ aviso:['¿Te lo reservo?',()=>cfg.avisos?`
+  <div class="tarj"><span class="ia">Propuesta de la IA de gow</span><p><b>Marta, sueles parar los martes sobre las 8:10.</b></p><p>¿Te dejo listo tu café de siempre?${cfg.lavado?' Además, hace un mes que lavaste el coche.':''}</p></div>
+  <div class="tarj"><p class="gr"><b>¿Por qué veo esto?</b> Por tus visitas anteriores${cfg.ubicacion?' y tu ubicación':''}. Máximo dos avisos por semana y puedes apagarlos cuando quieras.</p></div>
   <button onclick="ir('elegir')">Sí, prepáramelo</button>
   <button class="sec" onclick="ir('no')">Hoy no</button>
-  <button class="sec" onclick="ir('ajustes')">Ajustar avisos</button>`],
- elegir:['Elige y sal sin cola',()=>`
+  <button class="sec" onclick="ir('bienvenida')">¿Nuevo en gow? Desayuno de bienvenida</button>`:`
+  <div class="tarj"><p><b>Tienes los avisos apagados.</b></p><p>Puedes reservar tú cuando quieras.</p></div>
+  <button onclick="ir('elegir')">Reservar a mano</button>
+  <button class="sec" onclick="ir('bienvenida')">¿Nuevo en gow? Desayuno de bienvenida</button>`],
+ elegir:['Elige lo que quieres',()=>`
   ${carta.map(c=>`<label class="op"><input type="checkbox" ${elegido.has(c[0])?'checked':''} onchange="marca('${c[0]}',this.checked)"><span>${c[1]}</span><em>${c[2]?eur(c[2]):'al acabar'}</em></label>`).join('')}
-  <p class="gr">El carburante se autoriza ahora y se cobra por los litros servidos.</p>
-  <button id="pagar" onclick="ir('pagar')" ${elegido.size?'':'disabled'}>Continuar · ${eur(total())}</button>`],
+  <p class="gr">Si repostas, el carburante se autoriza ahora y se cobra por los litros servidos.</p>
+  <button id="pagar" onclick="ir('pagar')">Continuar</button>`],
  pagar:['Paga antes de llegar',()=>`
-  <div class="tarj">${carta.filter(c=>elegido.has(c[0])).map(c=>`<p>${c[1]}</p>`).join('')}<p><b>Extras: ${eur(total())}</b> + carburante</p><p class="gr">Tarjeta terminada en 0000 (de prueba)</p></div>
-  <label class="op"><input type="checkbox" ${permiso?'checked':''} onchange="permiso=this.checked"><span>Identificar mi coche por la matrícula al llegar</span></label>
+  <div class="tarj">${lista()||'<div class="fila"><span>Sin extras</span><span>0,00 €</span></div>'}<div class="fila"><b>Total de extras</b><b>${eur(total())}</b></div><p class="gr">${soloCarga()?'La recarga se cobra por los kWh servidos.':'El carburante se cobra por los litros servidos.'} Tarjeta terminada en 0000 (de prueba).</p></div>
+  ${interruptor('matricula','Reconocer mi coche por la matrícula al llegar (opcional)')}
   <button onclick="ir('camino')">Autorizar pago</button>
   <button class="sec" onclick="ir('elegir')">Cambiar pedido</button>`],
  camino:['En camino',()=>`
-  <div class="tarj"><div class="paso"><i></i><span>Pedido recibido en la estación</span></div><div class="paso"><i></i><span>Listo sobre las 8:10</span></div><div class="paso"><i></i><span>${permiso?'Te reconoceremos por la matrícula':'Enseña el código al operario'}</span></div></div>
+  <div class="tarj"><div class="paso"><i></i><span>Pedido recibido en la estación</span></div><div class="paso"><i></i><span>Listo sobre las 8:10</span></div><div class="paso"><i></i><span>${cfg.matricula?'Te reconoceremos por la matrícula':'Al llegar, di tu código al operario'}</span></div></div>
   <div class="tarj"><p class="gr">Tu código</p><div class="codigo">4728</div></div>
-  <button onclick="ir('surtidor')">He llegado al surtidor</button>`],
+  <button onclick="ir('${soloCarga()?'carga':'surtidor'}')">${soloCarga()?'He llegado al cargador':'He llegado al surtidor'}</button>`],
  surtidor:['Repostando',()=>`
-  <div class="negro"><h2>Guarda el móvil</h2><p>Mientras cae el combustible el teléfono va apagado.</p></div>
+  <div class="negro"><h2>Apaga el móvil</h2><p>Mientras repostas, el teléfono va apagado. Ya está todo pagado.</p></div>
   <div class="tarj"><p class="gr">Lo que pasa mientras: el operario te saluda, confirma el pedido y te hace una sola propuesta.</p></div>
   <button onclick="ir('recoger')">He terminado de repostar</button>`],
+ carga:['Cargando',()=>`
+  <div class="tarj"><p><b>Tienes 25 minutos.</b></p><p>${comida()?'Tu pedido está listo en R’SPIRO.':'Te da tiempo a tomar algo en R’SPIRO.'}</p></div>
+  <button onclick="ir('recoger')">Ver lo que tengo listo</button>`],
  recoger:['Todo listo',()=>`
-  <div class="tarj">${elegido.has('cafe')||elegido.has('boca')?'<p><b>Recoge en la ventanilla exterior.</b> Sin pasar por caja.</p>':''}${elegido.has('lavado')?'<p><b>Lavado:</b> entra al túnel, la barrera te reconoce.</p>':''}${elegido.has('cargador')?'<p><b>Cargador 2</b> libre para ti.</p>':''}<div class="codigo">4728</div></div>
-  <button onclick="ir('fin')">Recogido</button>`],
+  <div class="tarj">${comida()?'<p><b>Recoge en la ventanilla exterior.</b> Sin pasar por caja.</p>':''}${elegido.has('lavado')?`<p><b>Lavado:</b> ${cfg.matricula?'entra al túnel, la barrera te reconoce.':'marca tu código en la barrera del túnel.'}</p>`:''}${elegido.has('cargador')?'<p><b>Cargador 2</b> reservado para ti.</p>':''}${elegido.size?'<div class="codigo">4728</div>':'<p><b>Pago hecho.</b> No tienes que pasar por caja.</p>'}</div>
+  <button onclick="ir('fin')">Terminar</button>`],
  fin:['Buen viaje',()=>`
-  <div class="tarj"><p><b>Has salido sin hacer cola.</b></p><p class="gr">Tiempo ahorrado y saldo ganado: pendientes de medir en el piloto.</p></div>
+  <div class="tarj"><p><b>Has salido sin pasar por caja.</b></p><p class="gr">El tiempo ahorrado se medirá en el piloto.</p></div>
   <div class="tarj"><p>¿Estaba todo listo?</p></div>
-  <button onclick="ir('aviso')">Sí, todo bien</button>
-  <button class="sec" onclick="ir('aviso')">No, hubo un problema</button>`],
+  <button onclick="ir('gracias')">Sí, todo bien</button>
+  <button class="sec" onclick="ir('problema')">No, hubo un problema</button>`],
+ gracias:['Gracias',()=>`<div class="tarj"><p>Tu compra ya está en «Mis cuentas».</p></div><button onclick="ir('cuentas')">Ver mis cuentas</button><button class="sec" onclick="ir('aviso')">Volver al inicio</button>`],
+ problema:['Lo sentimos',()=>`<div class="tarj"><p>Avisamos a la estación. Si algo no estaba listo, no se cobra.</p></div><button onclick="ir('aviso')">Volver al inicio</button>`],
  no:['Sin problema',()=>`<div class="tarj"><p>Hoy no preparamos nada. Te esperamos igual.</p></div><button onclick="ir('aviso')">Volver</button>`],
- ajustes:['Tus avisos',()=>`
-  <label class="op"><input type="checkbox" checked><span>Avisos antes de mi hora habitual</span></label>
-  <label class="op"><input type="checkbox"><span>Usar mi ubicación</span></label>
-  <label class="op"><input type="checkbox" checked><span>Recordarme el lavado</span></label>
+ cuentas:['Mis cuentas',()=>`
+  <div class="cifras"><div class="tarj"><p class="gr">Gasto de diciembre</p><b>142,30 €</b></div><div class="tarj"><p class="gr">Ahorro con gow</p><b>6,85 €</b></div></div>
+  <div class="tarj"><p><b>Historial</b></p><div class="fila"><span>15 dic · Carburante</span><span>58,40 €</span></div><div class="fila"><span>15 dic · Café</span><span>1,60 €</span></div><div class="fila"><span>8 dic · Carburante</span><span>61,20 €</span></div><div class="fila"><span>2 dic · Compra en tienda</span><span>21,10 €</span></div></div>
+  <p class="gr">Todo en una pantalla: qué has gastado, en qué y cuánto te has ahorrado. Cifras inventadas.</p>`],
+ bienvenida:['Desayuno de bienvenida',()=>`
+  <div class="tarj"><p><b>Te invitamos a un café y un dulce del obrador local en R’SPIRO.</b></p><div class="paso"><i></i><span>Date de alta en gow</span></div><div class="paso"><i></i><span>Paga tu primer repostaje con la app</span></div><div class="paso"><i></i><span>Recoge tu desayuno con un código</span></div></div>
+  <p class="gr">Una vez por persona. Es una propuesta del grupo, no una promoción de Moeve.</p>
+  <button onclick="ir('aviso')">Entendido</button>`],
+ ajustes:['Avisos y datos',()=>`
+  ${interruptor('avisos','Avisos antes de mi hora habitual')}
+  ${interruptor('lavado','Recordarme el lavado')}
+  ${interruptor('ubicacion','Usar mi ubicación para calcular la llegada')}
+  ${interruptor('matricula','Reconocer mi coche por la matrícula')}
+  <p class="gr">Todo es opcional. No guardamos tu recorrido y tus datos no se venden.</p>
   <button onclick="ir('aviso')">Guardar</button>`]
 };
-let actual='aviso';
-function ir(n){actual=n;document.getElementById('titulo').textContent=P[n][0];const v=document.getElementById('vista');v.innerHTML=P[n][1]();v.scrollTop=0;}
-function marca(id,on){on?elegido.add(id):elegido.delete(id);ir('elegir');}
-ir('aviso');
+const seccion={cuentas:'cuentas',ajustes:'ajustes'};
+function ir(n){document.getElementById('titulo').textContent=P[n][0];const v=document.getElementById('vista');v.innerHTML=P[n][1]();v.scrollTop=0;if(n==='elegir')boton();
+ document.querySelectorAll('nav button').forEach(b=>b.dataset.n===(seccion[n]||'aviso')?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));}
+function boton(){const b=document.getElementById('pagar');b.disabled=!elegido.size;b.textContent='Continuar · '+eur(total());}
+function marca(id,on){on?elegido.add(id):elegido.delete(id);boton();}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>ir(b.dataset.n));
+ir(pedidos.includes('pagar')?'pagar':directo?'elegir':'aviso');
 </script>
 </body>
 </html>

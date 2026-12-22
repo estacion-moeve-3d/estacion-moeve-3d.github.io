@@ -4,6 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Estación Moeve · prototipo 3D</title>
+<meta name="description" content="Prototipo académico de estudiantes. No es una web oficial de Moeve.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='%2300a19a'/><path d='M9 22V10h9v12M18 14h3v6' stroke='white' stroke-width='2.5' fill='none'/></svg>">
 <style>
   html,body{margin:0;height:100%;overflow:hidden;font-family:-apple-system,"Helvetica Neue",Arial,sans-serif;background:#8d8682}
   #c{display:block;width:100%;height:100%;cursor:grab}
@@ -43,6 +45,11 @@
   .app .hd{font-size:11px;opacity:.6;margin-bottom:6px;letter-spacing:.5px}
   .app .msg{font-size:14px;margin-bottom:10px}
   .app .btn{display:inline-block;background:#00a19a;border-radius:999px;padding:7px 14px;font-size:13px;font-weight:600}
+  .app a.btn{color:#fff;text-decoration:none} .app a.btn:hover{background:#008780}
+  .app .btn.no{background:rgba(255,255,255,.14)}
+  .app details{margin-top:10px;font-size:12px;line-height:1.4} .app summary{cursor:pointer;opacity:.75} .app .why{display:block;margin-top:4px;opacity:.9}
+  :focus-visible{outline:3px solid #ffb000;outline-offset:2px}
+  #bar a{background:#1c2a4a;color:#fff;text-decoration:none;padding:9px 16px;border-radius:999px;font-size:13px;box-shadow:0 4px 14px rgba(0,0,0,.18);white-space:nowrap}
   #bar{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);display:flex;gap:8px}
   #bar button{border:0;background:rgba(255,255,255,.92);padding:9px 16px;border-radius:999px;font-size:13px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.18)}
   #bar button.on{background:#00a19a;color:#fff}
@@ -62,8 +69,9 @@
     #card{left:10px;right:10px;top:auto;bottom:74px;width:auto;max-height:46%;overflow:auto;padding:14px 14px 12px;box-sizing:border-box}
     #card h2{font-size:16px} #card p{font-size:13px} #card ul{font-size:12px;margin-bottom:10px}
     #bar{bottom:16px;width:calc(100% - 20px);justify-content:center}
-    #bar button{padding:10px 14px}
+    #bar{gap:6px} #bar button,#bar a{padding:10px 12px;font-size:12.5px;white-space:nowrap}
     #hint{display:none}
+    body.zoomed #bRot{display:none}
     .hs .num{width:25px;height:25px;font-size:11.5px;border-width:2px}
   }
 </style>
@@ -73,12 +81,13 @@
 <div id="labels"></div>
 <div id="title"><h1>Estación Moeve</h1><p>Prototipo 3D · TE4 · parada premium para coches, camiones y autobuses</p><p id="solar"></p><p class="disc">Proyecto académico de estudiantes (caso Moeve, ESIC). No es oficial ni está vinculado a Moeve, Carrefour ni Casa Ysla. R’SPIRO es la cafetería de Moeve; el obrador local es un ejemplo. Precios y datos inventados.</p></div>
 <div id="zones"><button class="x" aria-label="Cerrar">✕</button></div>
-<div id="card"><h2></h2><p></p><ul></ul><div class="app"><div class="hd">APP GOW</div><div class="msg"></div><span class="btn"></span></div></div>
+<div id="card"><h2></h2><p></p><ul></ul><div class="app"><div class="hd">APP GOW · EJEMPLO DE AVISO</div><div class="msg"></div><a class="btn" target="_blank" rel="noopener"></a><span class="btn no"></span><details><summary>¿Por qué veo esto?</summary><span class="why"></span></details></div></div>
 <div id="bar">
   <button id="bZones">☰ Zonas</button>
   <button id="bBack">← Vista general</button>
   <button id="bNight">Noche</button>
   <button id="bRot">Girar</button>
+  <a href="app/" target="_blank" rel="noopener">Probar la app</a>
 </div>
 <div id="hint">Pincha en un número, en la lista o en el propio edificio para acercarte</div>
 
@@ -831,15 +840,15 @@ nl(0xffd59a, -5,4,-29, 30, 16);
 const bothRoofs = [yRoof, cRoof];
 const INFO = {
   surt:{n:'Surtidores Moeve', p:[16,7,-2], t:[16,1,-2], z:2.6, roof:surtRoof,
-    d:'Seis surtidores en dos islas, nada más entrar y delante de la tienda. En todas las estaciones Moeve hay personal en el surtidor: no tienes ni que bajarte del coche.', l:['Te atiende una persona en cada isla: reposta por ti y te da de alta en gow en 30 segundos','Te cuenta qué hay hoy en R’SPIRO y en el lavado','Pago desde el móvil, sin pasar por caja'], a:'Surtidor 3 · Lucía te atiende. ¿Pago con gow?', b:'Pagar'},
+    d:'Seis surtidores en dos islas, nada más entrar y delante de la tienda. Proponemos que haya personal en el surtidor: no tienes ni que bajarte del coche.', l:['Una persona reposta por ti y te hace una sola propuesta: café, tienda o lavado','Si no tienes gow, te ayuda con el alta al terminar, lejos del surtidor','El pago se autoriza en la app antes de llegar; mientras repostas, el móvil va apagado'], a:'Llegas en 6 min. ¿Dejas el pago autorizado?', b:'Autorizar', q:'pagar', y:'sueles repostar los martes sobre esta hora'},
   ev:{n:'Supercargadores', p:[-25.5,5.8,-2], t:[-25.5,1,-2], z:2.6,
-    d:'Seis puntos de carga ultrarrápida bajo una pérgola de placas solares, al lado de la salida.', l:['Mientras carga, café en R’SPIRO','El parque queda al otro lado del pasillo'], a:'Punto 4 libre. Llegas en 4 min', b:'Reservar punto'},
+    d:'Seis puntos de carga ultrarrápida bajo una pérgola de placas solares, al lado de la salida.', l:['Mientras carga, café en R’SPIRO','El parque queda al otro lado del pasillo'], a:'Te queda poca batería y el punto 4 está libre. ¿Te lo guardo?', b:'Reservar punto', q:'cargador', y:'has cargado aquí otras veces'},
   ysla:{n:'R’SPIRO · sabor local', p:[11,6.5,-29], t:[10,1,-28], z:3.0, roof:bothRoofs, dir:[-0.5,1.6,1],
-    d:'La cafetería de Moeve, en el mismo edificio que la tienda, con dulces de un obrador de la zona: aquí, los piononos de Casa Ysla. Los ventanales y la terraza dan al parque.', l:['Solo una línea en el suelo la separa de Moeve x Carrefour Express','Barra, vitrina y carta','5 mesas dentro, barra junto al ventanal y 3 mesas en la terraza','Salida de emergencia al patio trasero'], a:'Café + pionono para recoger a las 10:15', b:'Pedir'},
+    d:'La cafetería de Moeve, en el mismo edificio que la tienda, con dulces de un obrador de la zona: aquí, los piononos de Casa Ysla. Los ventanales y la terraza dan al parque.', l:['Solo una línea en el suelo la separa de Moeve x Carrefour Express','Barra, vitrina y carta','5 mesas dentro, barra junto al ventanal y 3 mesas en la terraza','Salida de emergencia al patio trasero'], a:'Llegas a las 10:15. ¿Te preparo un café y un pionono?', b:'Pedir', q:'cafe,dulce', y:'sueles tomar café en esta parada'},
   park:{n:'Parque infantil', p:[-5,4.5,-29], t:[-5,1,-29], z:3.2,
     d:'Zona vallada con tobogán, columpios, balancín y arenero, al lado de la terraza de R’SPIRO.', l:['Puerta directa a la terraza','Banco para los padres'], a:'Parada en familia: café, parque y carga', b:'Ver ruta'},
   cf:{n:'Moeve x Carrefour Express', p:[23.5,6.5,-29], t:[23.5,1,-28], z:3.0, roof:bothRoofs, dir:[0.8,1.5,1],
-    d:'La tienda de la estación: aquí se paga el combustible y se hace la compra. Comparte edificio con R’SPIRO.', l:['Neveras, tres pasillos, frutería y caja','Taquillas «Pide y recoge» junto a la puerta','Ventanilla 24 h mirando a los surtidores','Puerta de empleados en el lateral de servicio'], a:'Tu pedido estará en 10 min. ¿Te lo reservo?', b:'Reservar'},
+    d:'La tienda de la estación: aquí se paga el combustible y se hace la compra. Comparte edificio con R’SPIRO.', l:['Neveras, tres pasillos, frutería y caja','Taquillas «Pide y recoge» junto a la puerta','Ventanilla 24 h mirando a los surtidores','Puerta de empleados en el lateral de servicio'], a:'Tu bocadillo estará en 10 min. ¿Te lo reservo?', b:'Reservar', q:'boca', y:'lo pediste en tus dos últimos viajes'},
   v24:{n:'Ventanilla 24 h', p:[28.4,3.2,-21.6], t:[27,1.5,-23], z:5.5,
     d:'De noche la tienda cierra y se atiende desde esta ventanilla, de cara a los surtidores. Repostas y pagas, o compras algo, sin entrar.', l:['Timbre y repisa exterior','Se ve desde todas las islas de repostaje'], a:'Pedido listo en la ventanilla · código 3150', b:'Ver pedido'},
   lock:{n:'Pide y recoge', p:[19.4,4.4,-22.4], t:[21.4,1.2,-22.4], z:5,
@@ -847,15 +856,15 @@ const INFO = {
   parking:{n:'Aparcamiento', p:[-11,4.4,-2.2], t:[-7,0,-6], z:2.1,
     d:'14 plazas en dos filas a lo ancho, justo antes de la salida, y 3 plazas para personas con movilidad reducida en paralelo, pegadas a la acera del parque y de R’SPIRO.', l:['Las plazas PMR son las más cercanas al edificio','Señal vertical en cada plaza PMR','Pérgola solar: sombra para el coche y energía para la estación'], a:'Plaza PMR libre junto a la entrada', b:'Cómo llegar'},
   wash:{n:'Túneles de lavado', p:[-22.8,6.6,-34], t:[-22.8,1,-32], z:2.6,
-    d:'Dos túneles automáticos. Se entra por el acceso de los lavados y se sale directo al carril que lleva a la salida.', l:['Reserva de hora en la app','Aviso cuando te toca entrar','Placas solares en la cubierta: la energía del lavado sale del techo'], a:'Túnel 2 libre a las 10:40. ¿Te lo reservo?', b:'Reservar'},
+    d:'Dos túneles automáticos. Se entra por el acceso de los lavados y se sale directo al carril que lleva a la salida.', l:['Reserva de hora en la app','Aviso cuando te toca entrar','Placas solares en la cubierta: ayudan a alimentar el lavado'], a:'Hace un mes que lavaste el coche. Túnel 2 libre a las 10:40. ¿Te lo reservo?', b:'Reservar', q:'lavado', y:'hace un mes de tu último lavado y no se espera lluvia'},
   hand:{n:'Lavado a mano', p:[-22.8,5.2,-22.5], t:[-22.8,1,-22.5], z:3.0, roof:handRoof,
     d:'Dos boxes cubiertos, igual de largos que los túneles, para lavar con hidrolimpiadora a presión (tipo Kärcher): manguera, lanza, espuma y aclarado.', l:['Una hidrolimpiadora con manguera y lanza en cada box','Lo hace el personal o tú mismo, con ficha desde la app','Cubierta con placas solares'], a:'Box 1 libre · 15 min de agua a presión', b:'Reservar'},
   heavyfuel:{n:'Energía para pesados', p:[18,9.5,-67], t:[18,1,-67], z:2.1, roof:hvRoof,
-    d:'Marquesina alta para camiones y autobuses, en el patio trasero. Entran por la misma entrada que los coches, suben por su carril a la derecha y salen por detrás del lavado.', l:['HVO (diésel renovable) para profesionales: sirve para los motores actuales','Surtidor de hidrógeno instalado pero fuera de servicio hasta que haya flota de H₂','Depósito de hidrógeno vallado, listo para conectar','Personal de Moeve también en esta isla'], a:'Isla HVO libre en 3 min. ¿Te la reservo?', b:'Reservar'},
+    d:'Marquesina alta para camiones y autobuses, en el patio trasero. Entran por la misma entrada que los coches, suben por su carril a la derecha y salen por detrás del lavado.', l:['HVO (diésel renovable) para profesionales, si el fabricante del vehículo lo autoriza','Surtidor de hidrógeno instalado pero fuera de servicio hasta que haya flota de H₂','Depósito de hidrógeno vallado, listo para conectar','Proponemos personal también en esta isla'], a:'Isla HVO libre en 3 min. ¿Te la reservo?', b:'Reservar'},
   rest:{n:'Área de descanso', p:[1,6.8,-54], t:[1,1,-54], z:2.8, roof:restRoof,
-    d:'Para conductores profesionales y viajeros de autobús: la parada obligatoria de 30 minutos se convierte en un rato que apetece alargar.', l:['Cuatro duchas, taquillas y lavandería','Sofás, comida caliente 24 h y pantalla con las salidas','Camino directo a R’SPIRO y a la tienda'], a:'Ducha 2 libre en 5 min · código 7314', b:'Reservar ducha'},
+    d:'Para conductores profesionales y viajeros de autobús: la pausa del viaje se convierte en un rato que apetece alargar.', l:['Cuatro duchas, taquillas y lavandería','Sofás, comida caliente 24 h y pantalla con las salidas','Camino directo a R’SPIRO y a la tienda'], a:'Ducha 2 libre en 5 min · código 7314', b:'Reservar ducha'},
   bus:{n:'Dársenas de autobús', p:[21,6,-51.4], t:[20,1,-51.4], z:2.3,
-    d:'Dos dársenas para autobuses de largo recorrido junto a la acera. Los viajeros bajan a cubierto y tienen el área de descanso, el café y la tienda a pocos pasos.', l:['Marquesina con banco','Pantalla de salidas dentro del área de descanso','Acuerdos con operadoras de autobús para que la parada sea aquí'], a:'Tu autobús sale en 28 min · café para llevar listo', b:'Pedir'},
+    d:'Dos dársenas para autobuses de largo recorrido junto a la acera. Los viajeros bajan a cubierto y tienen el área de descanso, el café y la tienda a pocos pasos.', l:['Marquesina con banco','Pantalla de salidas dentro del área de descanso','Propuesta: acuerdos con operadoras de autobús para que la parada sea aquí'], a:'Tu autobús sale en 28 min · café para llevar listo', b:'Pedir'},
   trucks:{n:'Camiones', p:[-23.5,7,-66], t:[-23.5,1,-66], z:1.7,
     d:'Cinco plazas grandes para camiones, iluminadas y vigiladas, para el descanso obligatorio o para pasar la noche.', l:['Reserva de plaza desde la app gow','Duchas y comida caliente en el área de descanso','HVO en la marquesina de pesados, antes de salir'], a:'Plaza 3 reservada para esta noche', b:'Ver plaza'}
 };
@@ -877,7 +886,7 @@ GROUPS.forEach(([title,g,ids])=>{
     const s = INFO[id]; s.v = new THREE.Vector3(...s.p); s.num = ++nZone;
     const el = document.createElement('div'); el.className = 'hs g'+g; el.innerHTML = `<div class="tip">${s.n}</div><div class="num">${s.num}</div>`;
     el.onclick = ()=> focus(id); labels.appendChild(el); s.el = el;
-    const it = document.createElement('div'); it.className = 'it g'+g; it.innerHTML = `<b>${s.num}</b><span>${s.n}</span>`;
+    const it = document.createElement('div'); it.className = 'it g'+g; it.innerHTML = `<b>${s.num}</b><span>${s.n}</span>`; it.tabIndex = 0; it.setAttribute('role','button'); it.onkeydown = e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); it.click(); } };
     it.onclick = ()=>{ focus(id); if(mobile()) zonesEl.classList.remove('open'); }; zonesEl.appendChild(it); s.it = it;
     if(matchMedia('(hover:hover)').matches){
       el.onmouseenter = ()=> it.classList.add('hl'); el.onmouseleave = ()=> it.classList.remove('hl');
@@ -916,7 +925,10 @@ function focus(id){
   card.querySelector('h2').textContent = s.n;
   card.querySelector('p').textContent = s.d;
   const ul = card.querySelector('ul'); ul.innerHTML = s.l.map(x=>`<li>${x}</li>`).join(''); ul.style.display = s.l.length ? '' : 'none';
-  card.querySelector('.msg').textContent = s.a; card.querySelector('.btn').textContent = s.b;
+  card.querySelector('.msg').textContent = s.a; const lk = card.querySelector('a.btn'), no = card.querySelector('.no'), det = card.querySelector('details');
+  lk.textContent = s.b; no.textContent = s.b; lk.style.display = s.q ? '' : 'none'; no.style.display = s.q ? 'none' : ''; det.style.display = s.y ? '' : 'none'; det.open = false;
+  if(s.q) lk.href = 'app/?z=' + encodeURIComponent(s.q);
+  card.querySelector('.why').textContent = s.y ? 'La IA de gow lo propone porque ' + s.y + '. Solo si has activado los avisos; puedes apagarlos cuando quieras.' : '';
   labels.classList.add('off');
   document.getElementById('bBack').style.display = 'inline-block';
   document.getElementById('hint').style.display = 'none';
