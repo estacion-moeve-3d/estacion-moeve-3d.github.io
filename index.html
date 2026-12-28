@@ -94,7 +94,7 @@
   <button id="bNight">Noche</button>
   <button id="bRot">Girar</button>
   <button id="bTour">Visita guiada</button>
-  <a href="app/" target="_blank" rel="noopener">Probar la app</a>
+  <!-- Probar la app: oculto por ahora (app/ sigue en el repo) -->
 </div>
 <div id="hint">Pincha en un número, en la lista o en el propio edificio para acercarte</div>
 
@@ -1004,7 +1004,7 @@ function focus(id){
   card.querySelector('p').textContent = s.d;
   const ul = card.querySelector('ul'); ul.innerHTML = s.l.map(x=>`<li>${x}</li>`).join(''); ul.style.display = s.l.length ? '' : 'none';
   card.querySelector('.msg').textContent = s.a; const lk = card.querySelector('a.btn'), no = card.querySelector('.no'), det = card.querySelector('details');
-  lk.textContent = s.b; no.textContent = s.b; lk.style.display = s.q ? '' : 'none'; no.style.display = s.q ? 'none' : ''; det.style.display = s.y ? '' : 'none'; det.open = false;
+  lk.textContent = s.b; no.textContent = s.b; lk.style.display = 'none'; no.style.display = ''; /* enlace a app/ oculto por ahora */ det.style.display = s.y ? '' : 'none'; det.open = false;
   if(s.q) lk.href = 'app/?z=' + encodeURIComponent(s.q);
   card.querySelector('.why').textContent = s.y ? 'La IA de gow lo propone porque ' + s.y + '. Solo si has activado los avisos; puedes apagarlos cuando quieras.' : '';
   labels.classList.add('off');
